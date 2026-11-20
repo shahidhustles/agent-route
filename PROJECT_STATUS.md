@@ -1,28 +1,37 @@
-# EDI project status
+# Project status
 
-## Current contents
+Last updated 2026-11-20. One line per claim, each traceable to a file or a disabled feature.
 
-- `runtime.ts` contains the learned-router client, schema validation, hard tool and context filters, deterministic fallback, load probing, and session locking.
-- `router.ts` exposes random, round-robin, static-rule, heuristic, learned, and oracle strategies through one result contract.
-- `profiles.ts` and `training-profiles.json` contain benchmark version `benchmark-v1-20260919T110437Z-272c` for `glm-5.3-flash` and `deepseek-v4.1-flash`, served through Command Code.
-- `training/` contains family-isolated data generation, Qwen3-0.6B LoRA training, inference, serving, evaluation, tests, and the Colab notebook.
-- `evaluation/` contains the 70-item workload, offline cache importer, reports, tests, and frozen artifact manifest.
-- `demo/` contains the no-cost saved playback and review instructions.
-- `training/modal_app.py` deploys the fine-tuned Qwen3-0.6B LoRA router on a protected Modal T4 endpoint. `bun run demo:cli` sends pasted tasks to it.
+## What works today
 
-## Deliberately excluded
+- **Model router.** Qwen3-0.6B LoRA over four Command Code models, deployed as `agent-route-outcome-router` on a Modal T4 (`training/modal_outcome_app.py`). `lib/answer.ts` calls it and falls back to DeepSeek when it is unreachable. Test n=200: 0.840 pass, 7.7 s median, ECE 0.081.
+- **Agent x model router.** `routing/` embeds each task, votes for an agent, then picks a model per preference from 4,904 recorded runs. Replay on 80 tasks: `cheap` saves 37% of cost for 2.5 points of pass (CI [-10.0, +5.0]); nothing beats always-DeepSeek on pass.
+- **Eight agents.** OpenCode custom agents, one per output type, run headless in `agent-route-opencode` with Anthropic's `pptx`, `docx`, `xlsx` and `frontend-design` skills. All eight passed their validators on the last live check.
+- **Relay app.** Next.js on assistant-ui, streaming steps, artifact previews, reruns, thumbs verdicts, recorded-example library. The backend enforces a spend cap (`--max-usd`, default USD 0.25); the cap input belongs to the old unmounted UI, so change it with the flag.
+- **Sign-in.** Clerk with Google. Signed-out card, account footer with sign-out, API routes gated.
+- **Saved history.** Supabase tables and a private storage bucket, keyed on the Clerk user id. Row-level security is the only access check; no service-role key exists.
 
-- The end-sem heterogeneous-agent system and any web UI. They consume this package but are not needed to develop or evaluate the router.
-- Monorepo configuration, root lockfile, unrelated packages, and deployment settings.
-- Trained checkpoints, generated datasets, virtual environments, and local demo output. The scripts reproduce these or install a separately transferred artifact.
+## Built, never run against real keys
 
-## Evidence and limits
+- Google sign-in end to end, and Supabase saving and storage uploads. Both were tested against stubs and a throwaway Postgres; each PR lists the dashboard steps and the checks that need live keys.
+- The offline evaluation in `evaluation/` still needs a merged checkpoint, which the repo does not store.
 
-- The saved benchmark has 35 tasks per model across seven categories. It ran against OpenCode Zen; profiles need re-measuring against Command Code before the next benchmark or evaluation run.
-- The refined router recorded 82.875% validation policy agreement. This is not downstream success.
-- The offline comparison reuses 70 model outcomes. It reports five strategies without spending new credits.
-- The learned router is deployed from the pinned base revision plus the trained adapter. The full learned downstream comparison remains pending.
-- The held-out test has not run.
-- A person still needs to record the fallback video.
+## Not started
 
-The mid-sem deliverable routes between two models. Do not describe it as the end-sem heterogeneous-agent router.
+- Held-out test for the single-call router.
+- Paper figures and draft (`docs/plan.md`, phase 6).
+- The fallback demo video.
+
+## Deliberately excluded from Git
+
+`data/`, `artifacts/`, `benchmarking/results/`, the Anthropic skill files, and local tool state. A fresh clone has no memory, no checkpoint and no raw run evidence, so it can serve the UI but cannot route.
+
+## Known weak spots
+
+- Docx, slides and 3D scene pass 0.3 to 0.5 for every model, so those agents cap what routing can win.
+- Agent x model numbers are 10 runs per cell, one run each.
+- Cached input is counted at 0.25x as an assumption; the proxy ledger is authoritative for cost.
+- `routing/test_server.py` and the IFEval scorers need Python packages that no requirements file pins.
+- Historical free-text runs saved before 2026-11-01 still display validation wording that overclaims what was checked.
+
+The mid-sem deliverable routed between two models. The current repo routes between eight agents and four models; do not describe the earlier 82.875% figure as downstream task success.

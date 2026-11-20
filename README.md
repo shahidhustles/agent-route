@@ -1,118 +1,150 @@
-# EDI Model Router
+# Agent Route
 
-This repository contains the mid-sem model router, its Command Code benchmark, Qwen3-0.6B training pipeline, routing-strategy comparison, and offline review demo.
+Agent Route picks an agent and a model for a task, runs the agent in a sandbox, and shows the file it produced. It is the EDI end-sem project: a learned model router, an agent x model router that learns from recorded runs, and the Relay chat app that puts both in front of a user.
 
-The measured candidates are `glm-5.3-flash` and `deepseek-v4.1-flash`, served through Command Code. The runtime filters tool, context, and VRAM constraints before selection. The mid-sem work routes between models. Heterogeneous agent routing remains end-sem work.
+Repository: **https://github.com/shahidhustles/agent-route**
 
-Start with [PROJECT_STATUS.md](PROJECT_STATUS.md) for the honest completion state. The review flow is in [demo/README.md](demo/README.md).
+Start with [docs/plan.md](docs/plan.md) for the phase-by-phase state. [docs/paper/results.md](docs/paper/results.md) holds the measured numbers and the run IDs behind them.
 
-## Project map
+## Three layers
+
+| Layer | Where | What it does |
+|---|---|---|
+| Model router | `training/`, `runtime.ts` | Qwen3-0.6B LoRA classifier over four Command Code models. Served from a Modal T4 endpoint (`training/modal_outcome_app.py`) as `outcome-router-4m-v1`. |
+| Agent x model router | `routing/`, `agents/` | Embeds the task, votes for an agent over past task labels, then estimates each model's pass rate, wall time and cost for that agent from 4,904 recorded runs. Runs the chosen agent through OpenCode. |
+| Relay app | `app/`, `components/`, `lib/` | Next.js chat UI on assistant-ui. Google sign-in through Clerk, chats and runs saved per user in Supabase, live agent steps, and a preview for each output type. |
+
+## How one request flows
+
+1. The browser sends the task to `/api/chat`.
+2. `routing/server.py` embeds the task with bge-small-en-v1.5 and retrieves the nearest past tasks.
+3. The kNN vote picks an agent. Below 50% of the vote the backend still returns a pick and flags `low_vote`; the chat app does not stop to ask, so use the reply's information dialog to change the agent and rerun.
+4. For that agent, each pool model gets a pass probability, wall time and cost. The preference decides: `accurate` takes the highest pass rate, `balanced` and `cheap` take the cheapest model within a tolerance of DeepSeek's pass rate, `fast` takes the fastest of those. A model with fewer than 3 runs on that agent never replaces DeepSeek.
+5. The agent runs headless in the Docker sandbox as `opencode run --agent <agent> -m <model>`, and its progress streams back as tool steps.
+6. The finished run is appended to `data/memory/online.jsonl` with no verdict. A thumbs up or down changes what the next route counts.
+
+"Just answer" skips the agent: the Modal model router picks one model and the backend makes one streamed Command Code call.
+
+## Measured results
+
+All of this is replay over recorded runs, not a live benchmark. Read the limits before quoting it.
+
+**Agent x model router** (`agents-cc-20261031`: 80 tasks, 10 per agent, 4 models, 320 paid runs, USD 1.79). Leave-one-task-out, tolerance refitted inside each fold:
+
+| Strategy | Pass / 80 | Mean cost per run | Median wall |
+|---|---:|---:|---:|
+| Always DeepSeek V4.1 Flash | 65 | $4.95e-3 | 28 s |
+| Always GLM 5.3 Flash | 60 | $3.83e-3 | 23 s |
+| `cheap` picks | 63 | $3.09e-3 | 29 s |
+| `accurate` per-agent table | 66 | $3.94e-3 | 28 s |
+| Oracle | 73 | $3.47e-3 | 24 s |
+
+Nothing beats always-DeepSeek on pass rate once the pick never saw the scored task. `cheap` saves 37% of cost for 2.5 points of pass (CI [-10.0, +5.0]). `fast` cuts median wall time by 5 to 6 s for 2.5 to 7.5 points of pass. With 10 runs per cell, most of those intervals contain zero.
+
+**Agent vote:** kNN over bge-small embeddings scores 0.938 on the same 80 tasks. The fine-tuned classifier scores 0.98 on the phase 3 test split (a different task set). The CLI uses kNN because it needs no GPU.
+
+**Single-call router:** test n=200, 0.840 pass at 7.7 s median against always-DeepSeek's 0.855 at 9.9 s, with a paired interval of [-0.045, +0.010] on pass. Confidence is the raw probability of the pick, ECE 0.081. The old 82.875% figure in [evaluation.md](evaluation.md) measured agreement with a synthetic teacher and is not comparable.
+
+Not yet done: the held-out single-call test, the paper figures, and the paper draft.
+
+## Relay app
+
+- **Sign-in.** Clerk with Google. Signed-out visitors get one card with a Continue with Google button. Without Clerk keys the app shows a setup message and the API routes answer 503 instead of crashing.
+- **Saved history.** Conversations, messages, runs and verdicts go to Supabase keyed on the Clerk user id, and generated files go to a private storage bucket under the same id. Row-level security does the access check, so there is no service-role key in the app. Without Supabase keys the chat list is session-local.
+- **Outputs.** Eight agents, eight previews: Python code, a spreadsheet grid, a chart with written answers, a Word document, slides, a Mermaid diagram, a map, and a 3D scene. Office files are converted to page images in a no-network container; HTML is shown in a sandboxed iframe under a CSP.
+- **Cost control.** The Python backend keeps its own ledger and a spend cap (default USD 0.25, set with `--max-usd`). A weekly usage limit stops live calls while routing and recorded examples keep working. The cap input lives in the old unmounted UI (`components/app.tsx`), so in the chat app change it with the flag.
+- **Recorded examples.** A sidebar library opens finished runs from `agents-cc-20261031` with no model call.
+
+Screenshots are in [docs/testing/screenshots](docs/testing/screenshots). Browser QA reports are [docs/testing/final-qa.md](docs/testing/final-qa.md) and [docs/testing/chat-ui-qa.md](docs/testing/chat-ui-qa.md).
+
+## Repository map
 
 ```text
-edi-model-router/
-  runtime.ts                 learned-router client and session selection
-  router.ts                  heuristic baseline
-  profiles.ts                measured Command Code profiles
-  registry.ts                endpoint and profile registry schema
-  registry.example.json      sample candidate registry
-  training-profiles.json     training-time profile snapshot
-  training/                  data, LoRA training, serving, and evaluation
-  benchmarking/              versioned Command Code benchmark and saved evidence
-  evaluation/                frozen workload, policies, cache, and reports
-  demo/                      saved review playback and instructions
-  evaluation.md              current and prior evaluation limits
+runtime.ts                   Modal router client, schema validation, fallback
+router.ts                    baseline strategies (random, round-robin, rule, heuristic, learned, oracle)
+profiles.ts                  model slugs, provider IDs, prices, outcome-router config
+training/                    data generation, LoRA training, outcome router, Modal app, serving
+benchmarking/                benchmark engine, versioned suites, scorers, raw results
+evaluation/                  frozen 70-item workload, strategy runner, report
+routing/                     Python backend: memory, agent router, model policy, HTTP server
+agents/                      eight OpenCode agents, runner, Docker sandbox, validators, judge, host proxy
+app/                         Relay page, /api/chat, /api/answer, /api/runs
+components/                  chat shell and the eight artifact blocks
+lib/                         API contract, chat stream, Clerk and Supabase wiring, persistence
+supabase/                    SQL migrations and RLS tests
+docs/                        plan, specs, paper results, QA reports, screenshots
+demo/                        offline playback for the mid-sem review
 ```
 
-## Install and verify
+`data/`, `artifacts/` and `benchmarking/results/` are gitignored: generated datasets, checkpoints, memory and raw run evidence stay out of Git. A fresh clone has no memory, no checkpoint and no recorded runs.
 
-Install Bun dependencies from this directory:
+## Run the Relay app
 
-```sh
-bun install
-bun run test
-bun run typecheck
-bun run lint
-```
-
-Run the Python contract tests without installing the GPU training stack:
-
-```sh
-python -m unittest discover -s training -p 'test_*.py'
-```
-
-See [training/README.md](training/README.md) for environment setup, dataset generation, LoRA training, evaluation, and local serving.
-
-## Review demo
-
-The default demo is offline and cannot spend Command Code credits:
-
-```sh
-bun run demo
-```
-
-It presents both measured profiles, two opposite model selections, saved model responses and execution metrics, and the offline strategy comparison. See [demo/README.md](demo/README.md) for the prepared cases and Colab command.
-
-After deploying `training/modal_outcome_app.py`, `bun run demo:cli` sends pasted tasks to the outcome-trained Qwen router, which picks DeepSeek V4.1 Flash or Nemotron 3.5 Super VL and returns both probabilities.
-
-## Router service
-
-After installing the Python dependencies and obtaining a merged checkpoint:
-
-```sh
-.venv/bin/python training/serve.py --model artifacts/qwen3-router/merged
-```
-
-On Windows, use `.venv/Scripts/python.exe`. The service binds to `127.0.0.1:8787` and exposes `POST /route` plus `GET /health`.
-
-```ts
-import { createLocalRouter } from "edi-model-router";
-import { MVP_MODEL_PROFILES } from "./profiles";
-
-const route = createLocalRouter();
-const result = await route({
-  user_task: "Create and verify a Word approval note",
-  candidate_models: MVP_MODEL_PROFILES.map((profile) => profile.model_slug),
-  profiles: [...MVP_MODEL_PROFILES],
-  requires_tools: true,
-  input_tokens: 8000,
-});
-```
-
-`registry.example.json` shows how to associate profiles with OpenAI-compatible endpoints. Its local ports and served-model IDs are examples.
-
-## Web app
-
-One screen: type a task, see which agent and model the router chose and why, watch the agent run in its Docker sandbox, and read the output in the block that fits it (code, spreadsheet, data analysis, document, slides, diagram, map, 3D scene). Design tokens are in `docs/specs/ui-design.md`.
-
-Two processes, both bound to localhost. Run each in its own terminal from the repo root.
+Two processes, both on loopback. Run each in its own terminal from the repo root.
 
 ```bash
-# 1. Backend: router, outcome memory, agent runs, spend cap (loads the embedding model, about 10 s)
-.venv/bin/python routing/server.py --port 8765 --max-usd 0.25
+# 1. Python backend: router, memory, agent runs, spend cap. Loads the embedding model (about 10 s).
+bun run web:backend   # same as .venv/bin/python routing/server.py --port 8765
 
-# 2. Web app on http://127.0.0.1:3001 (reads the Modal router settings from .env.modal)
+# 2. Web app on http://localhost:3001
 bun install
 bun run web
 ```
 
-Needs Docker with the `agent-route-opencode` image (`agents/sandbox/build.sh`) and `CMD_API_KEY` in `.env.modal`. The key stays in the backend process and the host proxy; the browser and the containers never see it.
+Environment files:
 
-- **Run an agent.** The agent router picks the agent and model from past outcomes. Pick a preference (cheap by default), press the run button. Below a 50% vote share the app shows the top two agents and waits for your pick.
-- **Just answer.** The Modal model router picks the model, then one Command Code call answers.
-- **Result.** Agent, model, confidence, runner-up, cost, wall time, and whether the output passed its contract. A failed contract shows the error and the raw files, with a one-click rerun on DeepSeek.
-- **Memory.** A finished run is appended to `data/memory/online.jsonl` with no verdict. Press Good or Bad and the next route counts it.
-- **Recorded examples.** The second tab opens finished runs from `agents-cc-20261031` in each block, with no model call.
-- **Spend cap.** The backend keeps its own ledger (`benchmarking/results/agents-ui-ledger.jsonl`). Click the cap in the top right to change it. A `weekly usage limit` reply stops live calls; routing and recorded examples keep working.
-- **From curl.** `POST /api/py/route`, `POST /api/py/runs`, then `GET /api/py/runs/<id>/events` for the progress stream. The endpoints are listed in the `routing/server.py` docstring.
+- `.env.modal` holds `MODAL_ROUTER_URL`, `MODAL_PROXY_TOKEN_ID`, `MODAL_PROXY_TOKEN_SECRET`, `CMD_API_KEY` and `CMD_BASE_URL`. The web app reads it through `bun --env-file`.
+- `.env.local` holds the Clerk and Supabase keys. `.env.example` lists them. Both are optional: missing keys turn features off, they do not break the page.
 
-Generated output is untrusted. Markdown renders without raw HTML, Mermaid runs at `securityLevel: "strict"`, scenes are declarative json-render specs, and code is shown, never run.
+Prerequisites:
 
-## Current evidence
+- **Docker image.** `agents/sandbox/build.sh` builds `agent-route-opencode` (3.2 GB, includes LibreOffice, Node, pandoc, graphviz and the fonts the skills need).
+- **Agent skills.** `agents/sandbox/fetch_skills.sh` fetches Anthropic's `pptx`, `docx`, `xlsx`, `pdf` and `frontend-design` skills at a pinned commit into `agents/opencode/skills-files`. They are proprietary, so the repo never stores them. Without this step the file agents have no skills to load.
+- **Memory and checkpoints.** Both are gitignored. `routing/memory.py build` rebuilds memory from `benchmarking/results/`, and `training/install_artifact.py` installs the accepted checkpoint from its SHA-256. A clone without either can serve the UI but cannot route.
+- **Python environment.** Only the training stack is pinned (`training/requirements.txt`). The backend also uses `sentence-transformers`, `modal`, `numpy`, `langdetect`, `absl-py`, `nltk`, `immutabledict` and `python-docx`; that set is not pinned in the repo.
+- **Modal.** `scripts/setup-modal-router.sh` walks through deploying the Qwen router and writing `.env.modal`.
 
-The refined checkpoint reached 82.875% policy agreement on the validation split. The frozen downstream comparison reuses 70 saved model outcomes and makes no paid calls. Random, round-robin, static-rule, heuristic, and oracle results are available. The learned downstream comparison and held-out test remain pending because the repository does not contain a complete merged checkpoint.
+## Checks
 
-The 82.875% figure measures agreement with the deterministic profile policy, not downstream task success. Read [evaluation.md](evaluation.md) before using it in a review.
+```bash
+bun run test          # JS: chat stream, routing contract, proxy, persistence
+bun run typecheck
+bun run lint
+bun run python:test   # training, benchmarking, evaluation, agents, routing suites
+supabase/tests/run.sh # migrations and row-level security on a throwaway Postgres 16
+```
 
-## Dataset scope
+`python:test` and the other Python scripts call `python`, so put the venv first on `PATH` or activate it, otherwise the training tests fail on a missing `torch`. `routing/test_server.py` needs the full backend environment because it imports the server.
 
-The generator uses 120 independently written task families across 12 domain-neutral categories. Families stay within one split. The held-out split remains sealed.
+## Router service
+
+The single-call router also runs locally, without Modal:
+
+```bash
+.venv/bin/python training/serve.py --model artifacts/qwen3-router/merged
+```
+
+It binds `127.0.0.1:8787` and exposes `POST /route` and `GET /health`. `registry.example.json` shows how to attach profiles to OpenAI-compatible endpoints.
+
+## Docs
+
+| File | Contents |
+|---|---|
+| [docs/plan.md](docs/plan.md) | End-sem plan by phase, with ticks only on verified work |
+| [docs/paper/results.md](docs/paper/results.md) | Every number the paper would cite, with its run ID |
+| [docs/specs/end-sem-agent-pool.md](docs/specs/end-sem-agent-pool.md) | Agent pool, routing rule, evaluation design |
+| [docs/specs/mid-sem-model-router.md](docs/specs/mid-sem-model-router.md) | Mid-sem model router requirements |
+| [docs/specs/agent-skills.md](docs/specs/agent-skills.md) | Which Anthropic skill each agent loads and why |
+| [docs/specs/ui-design.md](docs/specs/ui-design.md) | Relay layout, composer, account, accessibility |
+| [demo/README.md](demo/README.md) | Offline mid-sem playback |
+| [training/README.md](training/README.md) | Dataset, LoRA training, evaluation, serving |
+| [evaluation.md](evaluation.md) | Prior MVP evaluation and its limits |
+| [PROJECT_STATUS.md](PROJECT_STATUS.md) | Short honest state of the repo |
+
+## What is not proven
+
+- Live Google sign-in and Supabase saving were built and unit-tested with stubs, but never exercised against real keys. Each PR lists the dashboard steps and the checks that still need them.
+- Agent x model results are 10 runs per cell, one run each, so treat the picks as leads.
+- Cost uses list prices with cached input counted at 0.25x as an assumption. The proxy ledger is the authoritative number.
+- Per-agent pass rates for docx, slides and 3D scene sit at 0.3 to 0.5 for every model, which caps what any router can win there.
+- Generated output is untrusted. Markdown renders without raw HTML, Mermaid runs at `securityLevel: "strict"`, scenes are declarative json-render specs, and code is shown, never executed.

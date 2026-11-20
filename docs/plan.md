@@ -58,6 +58,7 @@ Agent choice is evaluated on the gold agent labels of the 200 `agents-v1` tasks,
 - [x] One Next.js app that renders each agent's output with its block from `ai-components` (code, spreadsheet, data analysis, docx, slides, Mermaid, map, three.js). All eight render recorded artifacts from `agents-cc-20261031` at 1280 and 390 px; code, slides and diagram also rendered from live runs (`docs/screenshots/`)
 - [x] Every agent run goes through the agent router, which picks the agent and the model from real agent outcomes; that choice is final. A "Just answer" mode sends the prompt through the Modal model router to one Command Code call. The UI shows the chosen agent and model, confidence, and the runner-up
 - [x] Runs from the UI feed the outcome memory. A run is appended with no verdict, the user marks it good or bad, and the next route counts it (MiMo on diagram went from 12 to 13 past runs)
+- [x] Google sign-in with Clerk, and chats, messages, runs and artifacts saved per Clerk user in Supabase. Migrations and row-level security pass on a throwaway Postgres 16 (`supabase/tests/run.sh`). Live sign-in and saving still wait on real keys, so this is built and tested against stubs, not verified end to end
 
 ## Phase 6: Paper
 
