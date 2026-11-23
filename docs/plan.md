@@ -62,6 +62,6 @@ Agent choice is evaluated on the gold agent labels of the 200 `agents-v1` tasks,
 
 ## Phase 6: Paper
 
-- [x] Figures: per-category pass rates, routing headroom, cost-latency curves, regret curves (completed by the author; kept with the paper outside the repo)
-- [x] Draft from `docs/paper/results.md` (completed by the author; kept with the paper outside the repo)
-- [x] Held-out single-call router test (completed by the author; numbers kept with the paper, `docs/paper/results.md` remains the in-repo source)
+- [ ] Figures: per-category pass rates, routing headroom, cost-latency curves, regret curves. Not found on this machine or in any branch; every number they need is recorded in `docs/paper/results.md`, `benchmarking/results/` and `artifacts/` (regret CSVs, `router/loto.json`, `router/session.json`), so they can be regenerated offline.
+- [ ] Draft from `docs/paper/results.md`. Not in the repo, its history, its worktrees, or this machine's threads.
+- [ ] Held-out single-call router test. The 16-task held-out agent-vote check is recorded in `docs/paper/results.md`; a held-out run for the single-call router needs Command Code credits (the provider balance was empty on 2026-11-23) or the author's recorded numbers.

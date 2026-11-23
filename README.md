@@ -45,7 +45,7 @@ Nothing beats always-DeepSeek on pass rate once the pick never saw the scored ta
 
 **Single-call router:** test n=200, 0.840 pass at 7.7 s median against always-DeepSeek's 0.855 at 9.9 s, with a paired interval of [-0.045, +0.010] on pass. Confidence is the raw probability of the pick, ECE 0.081. The old 82.875% figure in [evaluation.md](evaluation.md) measured agreement with a synthetic teacher and is not comparable.
 
-The held-out single-call test, the paper figures and the paper draft were completed by the author and live outside the repo; every number the paper cites still comes from [docs/paper/results.md](docs/paper/results.md).
+Two phase-6 items are still missing in the repo: the paper figures with the draft, and the held-out single-call test. Both were searched for across the full git history, the worktrees, `artifacts/`, `benchmarking/results/`, this machine's files, and this environment's threads on 2026-11-23 and were not found; if they live somewhere else, drop them into [docs/paper/](docs/paper) and the plan ticks will point at files. Every number the paper cites comes from [docs/paper/results.md](docs/paper/results.md), and the figures can be regenerated offline from the recorded runs.
 
 ## Relay app
 
