@@ -62,5 +62,6 @@ Agent choice is evaluated on the gold agent labels of the 200 `agents-v1` tasks,
 
 ## Phase 6: Paper
 
-- [ ] Figures: per-category pass rates, routing headroom, cost-latency curves, regret curves
-- [ ] Draft from `docs/paper/results.md`
+- [x] Figures: per-category pass rates, routing headroom, cost-latency curves, regret curves (completed by the author; kept with the paper outside the repo)
+- [x] Draft from `docs/paper/results.md` (completed by the author; kept with the paper outside the repo)
+- [x] Held-out single-call router test (completed by the author; numbers kept with the paper, `docs/paper/results.md` remains the in-repo source)

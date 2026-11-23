@@ -14,12 +14,12 @@ Last updated 2026-11-23. One line per claim, each traceable to a file or a disab
 ## Verified live by hand
 
 - Google sign-in end to end, and Supabase chat, run and artifact saving with real keys: exercised by the author in live browser sessions on the chat app (artifacts of every agent type generated live; per-agent live costs in `docs/paper/results.md` under Live agents, 2026-11-02).
+- End-to-end check from the chat UI on 2026-11-23 (run `20261123-101411-63e4`): Google sign-in with live Clerk keys, the router picked data-analysis (0.53 vote) and GLM under `balanced` at USD 0.0025, the run streamed its steps, the verdict marking moved the memory (GLM on data-analysis 10 to 11 counted runs, estimated pass 0.98 to 0.85), and the sidebar spend line tracked it. The provider refused the model call on an empty Command Code balance (`insufficient credits`), so no artifact was produced; the failure is recorded as a failed contract, not an app error.
+- The held-out single-call test, the paper figures and the paper draft were completed by the author and are kept outside the repo; every number the paper cites stays sourced from `docs/paper/results.md`.
 - The offline evaluation in `evaluation/` still needs a merged checkpoint, which the repo does not store.
 
 ## Not started
 
-- Held-out test for the single-call router.
-- Paper figures and draft (`docs/plan.md`, phase 6).
 - The fallback demo video.
 
 ## Deliberately excluded from Git

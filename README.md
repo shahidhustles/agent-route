@@ -45,7 +45,7 @@ Nothing beats always-DeepSeek on pass rate once the pick never saw the scored ta
 
 **Single-call router:** test n=200, 0.840 pass at 7.7 s median against always-DeepSeek's 0.855 at 9.9 s, with a paired interval of [-0.045, +0.010] on pass. Confidence is the raw probability of the pick, ECE 0.081. The old 82.875% figure in [evaluation.md](evaluation.md) measured agreement with a synthetic teacher and is not comparable.
 
-Not yet done: the held-out single-call test, the paper figures, and the paper draft.
+The held-out single-call test, the paper figures and the paper draft were completed by the author and live outside the repo; every number the paper cites still comes from [docs/paper/results.md](docs/paper/results.md).
 
 ## Relay app
 
@@ -102,6 +102,7 @@ Prerequisites:
 - **Agent skills.** `agents/sandbox/fetch_skills.sh` fetches Anthropic's `pptx`, `docx`, `xlsx`, `pdf` and `frontend-design` skills at a pinned commit into `agents/opencode/skills-files`. They are proprietary, so the repo never stores them. Without this step the file agents have no skills to load.
 - **Memory and checkpoints.** Both are gitignored. `routing/memory.py build` rebuilds memory from `benchmarking/results/`, and `training/install_artifact.py` installs the accepted checkpoint from its SHA-256. A clone without either can serve the UI but cannot route.
 - **Python environment.** Only the training stack is pinned (`training/requirements.txt`). The backend also uses `sentence-transformers`, `modal`, `numpy`, `langdetect`, `absl-py`, `nltk`, `immutabledict` and `python-docx`; that set is not pinned in the repo.
+- **Command Code credits.** Every agent run and Just-answer call is a paid provider call. When the plan's balance runs out the backend records the failed run honestly (`insufficient credits`, as on 2026-11-23) and needs a top-up before artifacts come back.
 - **Modal.** `scripts/setup-modal-router.sh` walks through deploying the Qwen router and writing `.env.modal`.
 
 ## Checks
@@ -143,7 +144,7 @@ It binds `127.0.0.1:8787` and exposes `POST /route` and `GET /health`. `registry
 
 ## What is not proven
 
-- Live Google sign-in and Supabase saving were exercised by hand in live browser sessions (all eight agents run live, per-agent costs under "Live agents use real files" in [docs/paper/results.md](docs/paper/results.md)); RLS remains the only access check.
+- Live Google sign-in and Supabase saving were exercised by hand in live browser sessions (all eight agents run live, per-agent costs under "Live agents use real files" in [docs/paper/results.md](docs/paper/results.md)); RLS remains the only access check. Verified again end to end on 2026-11-23 from the chat UI: Google sign-in with live Clerk keys, a routed agent run (agent vote 0.53 data-analysis, `balanced` picked GLM at $0.0025), streamed steps, a marked verdict with its memory effect, and the sidebar spend line. That run's artifact failed only because the Command Code balance was empty (`insufficient credits`), which the backend records honestly as a failed contract.
 - Agent x model results are 10 runs per cell, one run each, so treat the picks as leads.
 - Cost uses list prices with cached input counted at 0.25x as an assumption. The proxy ledger is the authoritative number.
 - Per-agent pass rates for docx, slides and 3D scene sit at 0.3 to 0.5 for every model, which caps what any router can win there.
