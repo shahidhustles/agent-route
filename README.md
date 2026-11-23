@@ -21,7 +21,7 @@ Start with [docs/plan.md](docs/plan.md) for the phase-by-phase state. [docs/pape
 3. The kNN vote picks an agent. Below 50% of the vote the backend still returns a pick and flags `low_vote`; the chat app does not stop to ask, so use the reply's information dialog to change the agent and rerun.
 4. For that agent, each pool model gets a pass probability, wall time and cost. The preference decides: `accurate` takes the highest pass rate, `balanced` and `cheap` take the cheapest model within a tolerance of DeepSeek's pass rate, `fast` takes the fastest of those. A model with fewer than 3 runs on that agent never replaces DeepSeek.
 5. The agent runs headless in the Docker sandbox as `opencode run --agent <agent> -m <model>`, and its progress streams back as tool steps.
-6. The finished run is appended to `data/memory/online.jsonl` with no verdict. A thumbs up or down changes what the next route counts.
+6. The finished run is appended to `data/memory/online.jsonl` with no verdict. A thumbs up or down changes what the next route counts — and so does rerunning the same task with a different agent or model: that retry marks the earlier unmarked record bad. Verdict rewrites of the online memory are atomic, rotate over dated backups, and a corrupt line is skipped at load instead of killing the backend.
 
 "Just answer" skips the agent: the Modal model router picks one model and the backend makes one streamed Command Code call.
 
@@ -52,7 +52,7 @@ Not yet done: the held-out single-call test, the paper figures, and the paper dr
 - **Sign-in.** Clerk with Google. Signed-out visitors get one card with a Continue with Google button. Without Clerk keys the app shows a setup message and the API routes answer 503 instead of crashing.
 - **Saved history.** Conversations, messages, runs and verdicts go to Supabase keyed on the Clerk user id, and generated files go to a private storage bucket under the same id. Row-level security does the access check, so there is no service-role key in the app. Without Supabase keys the chat list is session-local.
 - **Outputs.** Eight agents, eight previews: Python code, a spreadsheet grid, a chart with written answers, a Word document, slides, a Mermaid diagram, a map, and a 3D scene. Office files are converted to page images in a no-network container; HTML is shown in a sandboxed iframe under a CSP.
-- **Cost control.** The Python backend keeps its own ledger and a spend cap (default USD 0.25, set with `--max-usd`). A weekly usage limit stops live calls while routing and recorded examples keep working. The cap input lives in the old unmounted UI (`components/app.tsx`), so in the chat app change it with the flag.
+- **Cost control.** The Python backend keeps its own ledger and a spend cap (default USD 0.25, set with `--max-usd`). A weekly usage limit stops live calls while routing and recorded examples keep working. The chat sidebar shows spend against the cap and edits it in place (`components/spend-setting.tsx`); the old unmounted UI (`components/app.tsx`) and the flag still work.
 - **Recorded examples.** A sidebar library opens finished runs from `agents-cc-20261031` with no model call.
 
 Screenshots are in [docs/testing/screenshots](docs/testing/screenshots). Browser QA reports are [docs/testing/final-qa.md](docs/testing/final-qa.md) and [docs/testing/chat-ui-qa.md](docs/testing/chat-ui-qa.md).
@@ -143,7 +143,7 @@ It binds `127.0.0.1:8787` and exposes `POST /route` and `GET /health`. `registry
 
 ## What is not proven
 
-- Live Google sign-in and Supabase saving were built and unit-tested with stubs, but never exercised against real keys. Each PR lists the dashboard steps and the checks that still need them.
+- Live Google sign-in and Supabase saving were exercised by hand in live browser sessions (all eight agents run live, per-agent costs under "Live agents use real files" in [docs/paper/results.md](docs/paper/results.md)); RLS remains the only access check.
 - Agent x model results are 10 runs per cell, one run each, so treat the picks as leads.
 - Cost uses list prices with cached input counted at 0.25x as an assumption. The proxy ledger is the authoritative number.
 - Per-agent pass rates for docx, slides and 3D scene sit at 0.3 to 0.5 for every model, which caps what any router can win there.

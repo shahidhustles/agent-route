@@ -254,6 +254,68 @@
   border-top: 1px solid #ececec;
   padding-top: 6px;
 }
+.sidebar-spend {
+  border-top: 1px solid #ececec;
+  padding: 8px 12px 12px;
+  font-size: 13px;
+}
+.sidebar-spend .section-label {
+  padding: 0 0 6px;
+}
+.spend-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 8px;
+  margin-left: -8px;
+  border-radius: 9px;
+  font-size: 13px;
+  text-align: left;
+  color: #181818;
+}
+.spend-line:hover {
+  background: #ececec;
+}
+.spend-line-hint {
+  color: #a1a1a1;
+  font-size: 12px;
+}
+.spend-edit {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.spend-edit input {
+  width: 92px;
+  padding: 6px 8px;
+  border: 1px solid #e5e5e5;
+  border-radius: 8px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.spend-edit input:focus {
+  outline: 1.5px solid #a1a1a1;
+}
+.spend-button {
+  padding: 6px 10px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  background: #181818;
+  color: #ffffff;
+  white-space: nowrap;
+}
+.spend-button:disabled {
+  opacity: 0.45;
+}
+.spend-button.ghost {
+  background: transparent;
+  color: inherit;
+  font-weight: 400;
+  border: 1px solid #e5e5e5;
+}
 .sidebar-account .sidebar-footer {
   padding-bottom: 6px;
 }

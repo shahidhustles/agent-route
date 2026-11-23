@@ -16,8 +16,10 @@ Single-call tasks carry their phase 1 split (data/outcome); agent tasks carry th
 import argparse
 import hashlib
 import json
+import os
 import pathlib
 import sys
+import time
 
 import numpy as np
 
@@ -34,12 +36,69 @@ AGENT_RUNS = ['agents-v1-smoke1', 'agents-v1-full-20261028', 'agents-cc-20261031
 AGENT_SUITE = SUITES / 'agents-v1.jsonl'
 ROUTING_SUITE = SUITES / 'agents-routing-v2.jsonl'  # label-only tasks for the agent vote; no runs, held-out set kept out
 CHAT = 'chat'
+BACKUP_KEEP = 14  # online.jsonl backups kept next to the file, one per rewrite that changed its content
 FIELDS = ['task_id', 'dataset', 'run', 'agent', 'model', 'passed', 'latency_s', 'input_tokens', 'output_tokens',
           'cost_usd']
 
 
 def read_jsonl(path):
     return [json.loads(l) for l in pathlib.Path(path).read_text().splitlines() if l.strip()]
+
+
+def read_jsonl_tolerant(path):
+    """Rows of a JSONL file and how many lines were skipped. One corrupt line (a crash mid-append,
+    a disk error) costs that record, not the whole backend: a strict read would kill startup."""
+    rows, skipped = [], 0
+    for line in pathlib.Path(path).read_text().splitlines():
+        if not line.strip():
+            continue
+        try:
+            rows.append(json.loads(line))
+        except ValueError:
+            skipped += 1
+    return rows, skipped
+
+
+def _backups(path):
+    """The online file's backups, oldest first. By write time, not name: two backups can share a second."""
+    return sorted(path.parent.glob(f'{path.name}.backup-*'), key=lambda p: p.stat().st_mtime)
+
+
+def backup_online(path, keep=BACKUP_KEEP):
+    """Copy the online file to a timestamped backup next to it when its content changed, keeping the newest `keep`."""
+    path = pathlib.Path(path)
+    if not path.exists() or not path.is_file():
+        return None
+    content = path.read_bytes()
+    if not content:
+        return None
+    backups = _backups(path)
+    if backups and backups[-1].read_bytes() == content:
+        return backups[-1]
+    stem = f'{path.name}.backup-{time.strftime("%Y%m%d-%H%M%S")}'
+    target, n = path.parent / stem, 0
+    while target.exists() and n < 1000:  # more than one rewrite inside a second still gets its own backup
+        n += 1
+        target = path.parent / f'{stem}-{n}'
+    target.write_bytes(content)
+    for old in _backups(path)[:-keep]:
+        old.unlink()
+    return target
+
+
+def rewrite_online(path, rows):
+    """Replace the online file's whole content, atomically: backup, write a temp file, rename it over the original.
+    A crash mid-write can no longer leave half a file behind as the permanent state. A rewrite that would not
+    change a byte backs nothing up: nothing is at stake."""
+    path = pathlib.Path(path)
+    body = ''.join(json.dumps(r) + '\n' for r in rows)
+    if path.exists() and path.read_text() == body:
+        return
+    backup_online(path)
+    tmp = path.with_name(path.name + f'.tmp-{os.getpid()}')
+    with tmp.open('w') as f:
+        f.write(body)
+    os.replace(tmp, path)
 
 
 def single_call_records(run_dir):
@@ -132,8 +191,16 @@ class Memory:
         tasks = read_jsonl(path / 'tasks.jsonl')
         mem = cls(read_jsonl(path / 'records.jsonl'), tasks, np.load(path / 'embeddings.npy'))
         if online and pathlib.Path(online).exists():
-            for row in read_jsonl(online):
-                mem.add(row['record'], row.get('task'), np.asarray(row['embedding'], np.float32) if row.get('embedding') else None)
+            rows, skipped = read_jsonl_tolerant(online)
+            for row in rows:
+                try:
+                    mem.add(row['record'], row.get('task'),
+                            np.asarray(row['embedding'], np.float32) if row.get('embedding') else None)
+                except (ValueError, KeyError, TypeError):
+                    skipped += 1
+            if skipped:
+                print(f'{online}: skipped {skipped} corrupt line(s); the recording keeps going without them',
+                      file=sys.stderr)
         return mem
 
     def add(self, record, task=None, vector=None):

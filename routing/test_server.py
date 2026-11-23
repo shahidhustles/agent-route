@@ -5,6 +5,9 @@ import sys
 import tempfile
 import threading
 import unittest
+from unittest.mock import patch
+
+import numpy as np
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import server  # noqa: E402
@@ -75,6 +78,70 @@ class StaleDecision(unittest.TestCase):
     def test_edited_text_is_refused(self):
         with self.assertRaisesRegex(ValueError, 'changed after it was routed'):
             server.check_fresh('Create a Word document.', 'Write a Python function.')
+
+
+class ImplicitDownvote(unittest.TestCase):
+    """A rerun that changes the agent or the model is a bad verdict on the unmarked original. A plain
+    retry on the same choice is not: the user may just want another sample."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.dir = pathlib.Path(tmp.name)
+        self.online = self.dir / 'online.jsonl'
+        self.record = {'task_id': 'ui-orig', 'dataset': 'ui', 'run': 'ui', 'agent': 'code',
+                       'model': server.DEFAULT_MODEL, 'passed': None, 'latency_s': 10.0,
+                       'input_tokens': 100, 'output_tokens': 10, 'cost_usd': 0.001}
+        self.task = {'task_id': 'ui-orig', 'dataset': 'ui', 'split': None, 'agents': None,
+                     'text': 'count the vowels'}
+        self.vector = np.zeros(8, np.float32)
+        server.Memory([self.record], [self.task], [self.vector]).append_online(
+            self.online, self.record, self.task, self.vector)
+        self.state = server.State.__new__(server.State)
+        self.state.lock = threading.RLock()
+        self.state.online = self.online
+        self.state.mem = server.Memory([self.record], [self.task], [self.vector])
+        self.state.runs = {}
+        self.run = {'id': 'orig', 'agent': 'code', 'model': server.DEFAULT_MODEL, 'status': 'passed',
+                    'before': {'p_pass': 0.5, 'runs_seen': 0}, 'marked': None, 'mark_effect': None,
+                    'marked_implicitly': None}
+        self.runs_dir = self.dir / 'ui-runs'
+        (self.runs_dir / 'orig').mkdir(parents=True)  # save_run writes run.json where the run started
+        patcher = patch.object(server, 'RUNS_DIR', self.runs_dir)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def effect(self):
+        return self.state.implicit_downvote(self.run, 'code', 'z-ai/glm-5.3-flash')
+
+    def test_different_model_marks_the_original_failed(self):
+        self.state.implicit_downvote(self.run, 'code', 'z-ai/glm-5.3-flash')
+        self.assertIs(self.record['passed'], False)
+        self.assertIs(self.run['marked'], False)
+        self.assertTrue(self.run['marked_implicitly'])
+        self.assertEqual(self.run['mark_effect']['before']['runs_seen'], 0)
+        self.assertEqual(self.run['mark_effect']['after']['runs_seen'], 1)  # the verdict now counts as a run
+        rows = server.read_jsonl(self.online)
+        self.assertIs(rows[0]['record']['passed'], False)  # the next backend start reads it too
+
+    def test_same_choice_is_not_a_verdict(self):
+        self.assertIsNone(self.state.implicit_downvote(self.run, 'code', server.DEFAULT_MODEL))
+        self.assertIsNone(self.record['passed'])
+        self.assertIsNone(self.run['marked'])
+        self.assertFalse(list(self.dir.glob('online.jsonl.backup-*')))  # nothing was rewritten
+
+    def test_already_marked_or_scored_runs_are_left_alone(self):
+        self.run['marked'] = True
+        self.assertIsNone(self.effect())
+        self.assertIs(self.record['passed'], None)
+        self.run['marked'] = None
+        self.record['passed'] = False  # the contract had already failed it
+        self.assertIsNone(self.effect())
+
+    def test_downvote_needs_a_record(self):
+        self.run['id'] = 'never-ran'
+        self.assertIsNone(self.effect())
+        self.assertFalse(list(self.dir.glob('online.jsonl.backup-*')))  # nothing was rewritten
 
 
 class SizeLimit(unittest.TestCase):

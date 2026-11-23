@@ -36,6 +36,7 @@ export const chatMeta = z.object({
       agent: z.enum(AGENTS),
       model: z.string(),
       marked: z.boolean().nullable(),
+      marked_implicitly: z.boolean().nullable().optional(),
       status: z.string(),
       artifact: artifact.nullable(),
       result: z

@@ -157,6 +157,57 @@ class MemoryTest(unittest.TestCase):
         self.assertIn('b', again.vectors)
         self.assertAlmostEqual(float(again.vectors['b'][1]), 1.0, places=5)
 
+    def test_corrupt_online_line_is_skipped_not_fatal(self):
+        with tempfile.TemporaryDirectory() as d:
+            d = pathlib.Path(d)
+            good = json.dumps({'record': {'task_id': 'b', 'agent': 'code', 'model': 'm', 'passed': True},
+                               'task': {'task_id': 'b', 'text': 'y'}, 'embedding': [1.0, 0.0]})
+            (d / 'online.jsonl').write_text(good + '\n{"record": truncated json\n' + good + '\n')
+            rows, skipped = memory.read_jsonl_tolerant(d / 'online.jsonl')
+        self.assertEqual(len(rows), 2)
+        self.assertEqual(skipped, 1)
+
+    def test_load_survives_a_corrupt_online_file(self):
+        with tempfile.TemporaryDirectory() as d:
+            d = pathlib.Path(d)
+            (d / 'records.jsonl').write_text('')
+            (d / 'tasks.jsonl').write_text('')
+            np.save(d / 'embeddings.npy', np.zeros((0, 2), np.float32))
+            good = json.dumps({'record': {'task_id': 'b', 'agent': 'code', 'model': 'm', 'passed': True,
+                                          'latency_s': 1.0},
+                              'task': {'task_id': 'b', 'text': 'y'}, 'embedding': [0.0, 1.0]})
+            (d / 'online.jsonl').write_text(good + '\nthis line is not json\n')
+            mem = memory.Memory.load(d, online=d / 'online.jsonl')
+        self.assertEqual([r['task_id'] for r in mem.records], ['b'])
+        self.assertIn('b', mem.vectors)
+
+    def test_rewrite_online_is_atomic_and_backs_up(self):
+        with tempfile.TemporaryDirectory() as d:
+            d = pathlib.Path(d)
+            path = d / 'online.jsonl'
+            memory.rewrite_online(path, [{'record': {'task_id': 'b', 'passed': None}}])
+            self.assertEqual(len(list(d.glob('online.jsonl.backup-*'))), 0)  # first write: nothing to lose yet
+            memory.rewrite_online(path, [{'record': {'task_id': 'b', 'passed': True}}])
+            backups = sorted(d.glob('online.jsonl.backup-*'))
+            self.assertEqual(len(backups), 1)
+            pre = memory.read_jsonl(backups[0])
+            self.assertIsNone(pre[0]['record']['passed'])  # the pre-rewrite state is what got backed up
+            self.assertEqual(memory.read_jsonl(path)[0]['record']['passed'], True)
+            memory.rewrite_online(path, [{'record': {'task_id': 'b', 'passed': True}}])
+            self.assertEqual(len(list(d.glob('online.jsonl.backup-*'))), 1)  # no change: no new backup
+            self.assertFalse(list(d.glob('*.tmp-*')))  # the temp file never outlives the rewrite
+
+    def test_backup_rotation_keeps_the_newest(self):
+        with tempfile.TemporaryDirectory() as d:
+            d = pathlib.Path(d)
+            path = d / 'online.jsonl'
+            for i in range(5):
+                path.write_text(f'{i}\n')
+                memory.backup_online(path, keep=2)
+            backups = sorted(d.glob('online.jsonl.backup-*'))
+            self.assertEqual(len(backups), 2)
+            self.assertEqual({b.read_text() for b in backups}, {'3\n', '4\n'})  # newest content only
+
 
 if __name__ == '__main__':
     unittest.main()

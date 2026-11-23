@@ -103,6 +103,8 @@ export type Run = {
   artifact: Artifact | null;
   route: Decision | null;
   marked: boolean | null;
+  /** Set when a later rerun with a different agent or model marked this run bad, not a click. */
+  marked_implicitly?: boolean | null;
   mark_effect: {
     before: { p_pass: number; runs_seen: number };
     after: { p_pass: number; runs_seen: number };

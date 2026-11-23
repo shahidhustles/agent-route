@@ -14,7 +14,9 @@ Endpoints (JSON unless noted):
     POST /answer      {text, model}   one chat call through the proxy ("Just answer")
     POST /runs        {text, agent, model, preference, csv?, rerun_of?, route?, routed_text?}   start an agent run; returns {id}.
                                       A rerun without `csv` reuses the original run's file or is refused;
-                                      `routed_text` differing from `text` is refused; a body over 2 MB gets a 413
+                                      `routed_text` differing from `text` is refused; a body over 2 MB gets a 413.
+                                      A rerun that changes the agent or the model marks the original run's unmarked
+                                      record failed: the retry itself is the verdict (marked_implicit on that run)
     GET  /runs/<id>                   run state, result, artifact
     GET  /runs/<id>/events            text/event-stream of progress events, then a final `done`
     GET  /runs/<id>/docx              the .docx of a run made under the old JSON contract
@@ -24,7 +26,7 @@ Endpoints (JSON unless noted):
                                       manifest {kind, pages, sheets, urls}. 502 with a readable message if conversion fails
     GET  /runs/<id>/preview/<name>/<asset>   page-N.jpg, thumb-N.jpg, file.pdf or sheets.json
     POST /runs/<id>/cancel           stop the container; settle in-flight spend
-    POST /runs/<id>/mark {passed}     user verdict; updates the memory record and re-routes
+    POST /runs/<id>/mark {passed}     user verdict; updates the memory record (atomic rewrite, a backup first) and re-routes
     POST /answer {text, model, stream:true, messages:[{role,content}]}  SSE deltas then usage
     GET  /recorded                    runs recorded in agents-cc-20261031 (free, for the previews)
     GET  /recorded/<model>/<agent>/<task>   the recorded artifact
@@ -51,7 +53,7 @@ import cmdproxy  # noqa: E402
 from adhoc import free_text_detail, read_artifact, read_artifact_files, run_adhoc  # noqa: E402
 from preview import PreviewError, build_preview  # noqa: E402
 from agent_model import MODELS, SHORT  # noqa: E402
-from memory import Embedder, Memory, read_jsonl  # noqa: E402
+from memory import Embedder, Memory, backup_online, read_jsonl, read_jsonl_tolerant, rewrite_online  # noqa: E402
 from policy import PREFERENCES  # noqa: E402
 from route import ONLINE, build_table, decide, load_tolerance, vote_agents  # noqa: E402
 
@@ -128,6 +130,7 @@ class State:
         self.runs = {}
         RUNS_DIR.mkdir(parents=True, exist_ok=True)
         self.tolerance = load_tolerance()
+        backup_online(self.online)  # a dated copy whenever the online memory changed since the last one
         self.embedder.encode(['warm up'])
         self.load_runs()
 
@@ -199,15 +202,16 @@ class State:
             raise ValueError(f'unknown model {model}')
         check_fresh(text, body.get('routed_text'))
         rerun_of = body.get('rerun_of')
+        original = self.runs.get(rerun_of) if rerun_of else None
         csv = body.get('csv')
         csv = (safe_csv_name(csv['name']), csv['body']) if csv and csv.get('body') else None
         if csv is None and rerun_of:
-            original = self.runs.get(rerun_of)
             if original is None:
                 raise ValueError(f'no run {rerun_of} to repeat')
             csv = stored_csv(RUNS_DIR, original)
         if self.proxy.stopped:
             raise PermissionError(f'live calls are stopped: {self.proxy.stopped}')
+        self.implicit_downvote(original, agent, model)
         vector = self.embedder.encode([routing_text(text)[0]])[0]
         with self.lock:
             table = build_table(self.mem)
@@ -268,24 +272,58 @@ class State:
 
     def mark(self, run, passed):
         task_id = f'ui-{run["id"]}'
+        if not self.set_verdict(task_id, passed):
+            raise ValueError('this run left no memory record to mark')
+        run['marked'] = bool(passed)
+        run['mark_effect'] = self.verdict_effect(run)
+        self.save_run(run)
+        return run['mark_effect']
+
+    def set_verdict(self, task_id, passed):
+        """Record a verdict in the memory and in online.jsonl, as one atomic rewrite over a backup.
+        False when this run left no record to mark."""
         with self.lock:
             rec = next((r for r in self.mem.records if r['task_id'] == task_id), None)
             if rec is None:
-                raise ValueError('this run left no memory record to mark')
+                return False
             rec['passed'] = bool(passed)
-            rows = read_jsonl(self.online)
+            rows, skipped = read_jsonl_tolerant(self.online)
             for row in rows:
-                if row['record']['task_id'] == task_id:
+                if row['record'].get('task_id') == task_id:
                     row['record']['passed'] = bool(passed)
-            self.online.write_text(''.join(json.dumps(r) + '\n' for r in rows))
+            rewrite_online(self.online, rows)
+            if skipped:
+                print(f'{self.online}: skipped {skipped} corrupt line(s) while recording a verdict', file=sys.stderr)
+        return True
+
+    def verdict_effect(self, run):
+        """What the next route sees for run's model. Call after its record carries a verdict."""
+        task_id = f'ui-{run["id"]}'
+        with self.lock:
             vector = self.mem.vectors[task_id]
             table = build_table(self.mem)
             est = table.estimates(vector, run['agent'])[run['model']]
-        run['marked'] = bool(passed)
-        run['mark_effect'] = {'before': run['before'],
-                              'after': {'p_pass': round(est.p_success, 4), 'runs_seen': table.count(run['agent'], run['model'])}}
-        self.save_run(run)
-        return run['mark_effect']
+            after = {'p_pass': round(est.p_success, 4), 'runs_seen': table.count(run['agent'], run['model'])}
+        return {'before': run['before'], 'after': after}
+
+    def implicit_downvote(self, original, agent, model):
+        """A rerun that changes the agent or the model is a verdict the user never clicked: the first
+        run's answer was not good enough to keep. The vote is conservative: an unmarked record only,
+        and never for a plain retry on the same choice."""
+        if not original or original.get('marked') is not None or (original['agent'], original['model']) == (agent, model):
+            return None
+        task_id = f'ui-{original["id"]}'
+        with self.lock:
+            rec = next((r for r in self.mem.records if r['task_id'] == task_id), None)
+            if rec is None or rec['passed'] is not None:
+                return None
+        if not self.set_verdict(task_id, False):
+            return None
+        original['marked'] = False
+        original['marked_implicitly'] = True
+        original['mark_effect'] = self.verdict_effect(original)
+        self.save_run(original)
+        return original['mark_effect']
 
     def public_run(self, run):
         return {k: v for k, v in run.items() if k not in ('cond', 'events')} | {'n_events': len(run['events'])}

@@ -93,6 +93,7 @@ import { csvSizeError } from "@/lib/route-state";
 import { createThreadListAdapter, type Db } from "@/lib/persistence/conversations";
 import { useSupabaseAdapters } from "@/lib/persistence/history";
 import { saveRun, saveVerdict } from "@/lib/persistence/runs";
+import { SpendSetting } from "@/components/spend-setting";
 import { supabaseConfigured } from "@/lib/supabase/config";
 import { useSupabase } from "@/lib/supabase/client";
 
@@ -247,6 +248,14 @@ function ChatShell({
   const [library, setLibrary] = useState(false);
   const [status, setStatus] = useState<Status | null>(null);
   const [offline, setOffline] = useState(false);
+  const refreshStatus = () =>
+    api<Status>("status").then(
+      (s) => {
+        setStatus(s);
+        setOffline(false);
+      },
+      () => setOffline(true),
+    );
   const hasChats = useAuiState((s) => s.threads.threadIds.length > 0);
   const threadId = useAuiState((s) => s.threads.mainThreadId);
   const running = useAuiState((s) => s.thread.isRunning);
@@ -281,16 +290,8 @@ function ChatShell({
       .catch((e) => toast.error(errorText(e)));
   }, [openArtifact]);
   useEffect(() => {
-    const refresh = () =>
-      api<Status>("status").then(
-        (s) => {
-          setStatus(s);
-          setOffline(false);
-        },
-        () => setOffline(true),
-      );
-    void refresh();
-    const timer = setInterval(refresh, 8000);
+    void refreshStatus();
+    const timer = setInterval(refreshStatus, 8000);
     return () => clearInterval(timer);
   }, []);
   const newChat = () => {
@@ -339,6 +340,7 @@ function ChatShell({
           <p className="section-label">Chats</p>
           {hasChats ? <ThreadListItems /> : <p className="section-label">No chats yet</p>}
         </div>
+        <SpendSetting status={status} refresh={refreshStatus} />
         {footer}
       </aside>
       <main className="chat-main">
@@ -734,12 +736,23 @@ function ReplyActions({ meta }: { meta: ChatMeta }) {
   const [marking, setMarking] = useState(false);
   const rerun = (agent?: Agent, model?: string) => {
     openArtifact(null);
+    // Rerunning with a different agent or model is a bad verdict on the first run, even unclicked.
+    // The backend marks its memory record; this mirrors the verdict to the saved run, when saving is on.
+    const run = meta.run;
+    const changed =
+      !!run &&
+      ((agent !== undefined && agent !== run.agent) || (model !== undefined && model !== run.model));
+    if (run && changed && run.result?.appended && marked === null) {
+      setMarked(false);
+      saveVerdict?.(run.id, false).catch((e) => toast.error(errorText(e)));
+      toast.info("Marked the earlier reply bad. Rerunning with a different choice counted as your verdict.");
+    }
     setOptions((o) => ({
       ...o,
       agentMode: !!meta.agentMode,
       preference: meta.preference ?? o.preference,
       csv: meta.run ? null : o.csv,
-      override: { agent, model, rerun_of: meta.run?.id },
+      override: { agent, model, rerun_of: run?.id },
     }));
     // Let the transport's body callback observe the new rerun selection.
     setTimeout(() => {
