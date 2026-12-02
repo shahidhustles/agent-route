@@ -4594,3 +4594,109 @@
 .rs-live .chat-input:focus-visible {
   outline: none;
 }
+
+/* --- The real viewers on the studio stages --------------------------------
+
+   The legacy renderers use the app's light-theme tokens (border-foreground,
+   bg-muted, text-muted-foreground). On the dark stage those resolve to dark
+   ink on a dark surface, so the whole block is inverted here and nowhere
+   else. On the paper stage they already read, so only the composition
+   changes: both stages centre the viewer and give it a page-sized column.
+--------------------------------------------------------------------------- */
+
+.rs-live-body > * {
+  margin-block: auto;
+  margin-inline: auto;
+  width: 100%;
+}
+
+.rs-artifact-stage[data-stage="dark"] .rs-live-body > * {
+  max-width: 1040px;
+}
+
+/* On paper, the artifact is a page lying on the stage, not text printed on it. */
+.rs-artifact-stage[data-stage="paper"] .rs-live-body > * {
+  max-width: 900px;
+  padding: 22px 26px;
+  border: 1px solid var(--studio-stage-line);
+  border-radius: 4px;
+  background: var(--studio-paper);
+  box-shadow: 0 18px 44px -34px rgb(31 29 25 / 0.45);
+}
+
+/* Inverted ink for everything on the dark stage, except the paper page itself. */
+.rs-artifact-stage[data-stage="dark"] .rs-live-body {
+  color: var(--studio-dark-ink);
+}
+
+.rs-artifact-stage[data-stage="dark"] .rs-live-body .text-muted-foreground {
+  color: var(--studio-dark-muted);
+}
+
+.rs-artifact-stage[data-stage="dark"] .rs-live-body .tabular-nums {
+  color: var(--studio-dark-muted);
+}
+
+/* The slide is a sheet of paper on the desk: keep it warm, with ink text. */
+.rs-artifact-stage[data-stage="dark"] .rs-live-body .bg-card {
+  border-color: var(--studio-line);
+  background: var(--studio-paper);
+  color: var(--studio-ink);
+  box-shadow: 0 26px 60px -38px rgb(0 0 0 / 0.75);
+}
+
+.rs-artifact-stage[data-stage="dark"] .rs-live-body .bg-card .text-muted-foreground {
+  color: var(--studio-muted);
+}
+
+.rs-artifact-stage[data-stage="dark"] .rs-live-body .bg-card .tabular-nums {
+  color: var(--studio-ink);
+}
+
+/* The filmstrip: a translucent rail of pages, with the open one marked in clay. */
+.rs-artifact-stage[data-stage="dark"] .rs-live-body ol > li > button {
+  border-color: rgb(255 255 255 / 0.14);
+  background: rgb(255 255 255 / 0.05);
+  color: var(--studio-dark-ink);
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease,
+    transform 120ms ease;
+}
+
+.rs-artifact-stage[data-stage="dark"] .rs-live-body ol > li > button:hover {
+  border-color: rgb(255 255 255 / 0.24);
+  background: rgb(255 255 255 / 0.09);
+  transform: translateY(-1px);
+}
+
+/* The legacy markup marks the open slide with border-foreground + bg-muted. */
+.rs-artifact-stage[data-stage="dark"] .rs-live-body ol > li > button[class*="border-foreground"] {
+  border-color: var(--studio-clay);
+  background: rgb(255 255 255 / 0.11);
+  box-shadow: inset 2px 0 0 var(--studio-clay);
+}
+
+/* The nav row sits directly under the slide and shares its width, and the page
+   centres against the rail rather than hanging from its top edge. */
+.rs-artifact-stage[data-stage="dark"] .rs-live-body > div > div:last-child {
+  align-self: center;
+  flex: 1 1 auto;
+  max-width: 780px;
+}
+
+.rs-artifact-stage[data-stage="dark"] .rs-live-body .btn-ghost {
+  padding: 4px 2px;
+  border-radius: 4px;
+  color: var(--studio-dark-muted);
+  font-size: 11.5px;
+  letter-spacing: 0.01em;
+}
+
+.rs-artifact-stage[data-stage="dark"] .rs-live-body .btn-ghost:hover:not(:disabled) {
+  color: var(--studio-dark-ink);
+}
+
+.rs-artifact-stage[data-stage="dark"] .rs-live-body .btn-ghost:disabled {
+  opacity: 0.4;
+}

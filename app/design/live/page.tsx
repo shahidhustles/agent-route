@@ -9,7 +9,86 @@ import type { ArtifactSelection } from "@/lib/chat-meta";
 // Rendered per request: the variant and the state come from the query string.
 export const dynamic = "force-dynamic";
 
-type LiveSearchParams = Promise<{ state?: string }>;
+type LiveSearchParams = Promise<{ state?: string; agent?: string }>;
+
+/** The fixture can stand in for each artifact family, so every stage can be looked at. */
+type FixtureAgent = "slides" | "docx" | "spreadsheet" | "code";
+const AGENTS: readonly FixtureAgent[] = ["slides", "docx", "spreadsheet", "code"];
+
+const DOC_MARKDOWN = `# Tidal Pools: A Field Guide
+
+Life at the edge of the tide. A rock shelf at low tide is a small country with its own weather: the water holds still, the light moves, and everything in it is either hiding or waiting.
+
+The pools nearest the edge warm first. By noon the shallowest has lost two degrees of cover and the anemones have closed to a seam.
+
+> The pool is a clock you can stand in.
+
+## Field notes
+
+- Anemones open in the shade.
+- Crabs move on the turn.
+- Sculpins hold their ground.
+`;
+
+const SHEET_CSV = `Category,Budget,Actual
+Engineering,420000,438200
+Design,180000,164500
+Research,260000,271900
+G&A,140000,128400
+Marketing,210000,226800
+Support,90000,84200
+Total,1300000,1314000`;
+
+const SHEET_CHANGES = {
+  title: "Q3 Budget Review",
+  findings: [
+    { label: "Budget", value: "$1.30M" },
+    { label: "Actual", value: "$1.31M" },
+    { label: "Variance", value: "-$14.0K", note: "Engineering and marketing overspent." },
+  ],
+};
+
+const CODE_PYTHON = `"""Summarize tide-pool counts by pool and write a clean CSV."""
+
+import csv
+from collections import defaultdict
+from pathlib import Path
+
+SOURCE = Path("counts.csv")
+TARGET = Path("summary.csv")
+
+
+def load_counts() -> dict[str, int]:
+    """Total the observations by pool name."""
+    totals: dict[str, int] = defaultdict(int)
+    with SOURCE.open(newline="") as handle:
+        for row in csv.DictReader(handle):
+            pool = row.get("pool", "").strip()
+            if not pool:
+                continue
+            totals[pool] += int(row.get("count") or 0)
+    return dict(totals)
+
+
+def write_summary(totals: dict[str, int]) -> None:
+    """Write one row per pool, largest first."""
+    with TARGET.open("w", newline="") as handle:
+        writer = csv.writer(handle)
+        writer.writerow(["pool", "count"])
+        for pool, count in sorted(totals.items(), key=lambda item: -item[1]):
+            writer.writerow([pool, count])
+
+
+def main() -> None:
+    totals = load_counts()
+    write_summary(totals)
+    for pool, count in sorted(totals.items(), key=lambda item: -item[1])[:3]:
+        print(f"{pool}: {count}")
+
+
+if __name__ == "__main__":
+    main()
+`;
 
 const DECK = [
   { title: "Between Surface and Silence", bullets: ["A visual journey through water, light, and the human form"] },
@@ -23,19 +102,33 @@ const DECK = [
 ];
 
 /** A run and its artifact, in the shape the chat metadata carries them. */
-function fixture(): { run: Run; selection: ArtifactSelection } {
-  const artifact: Artifact = {
-    agent: "slides",
-    files: {
-      "slides.json": JSON.stringify(DECK, null, 2),
-      "notes.md": "Open on the title. Hold for two beats, then move to the first image.",
-    },
-    binary: {},
-  };
+function fixture(agent: FixtureAgent = "slides"): { run: Run; selection: ArtifactSelection } {
+  const files: Record<string, string> =
+    agent === "docx"
+      ? { "document.json": JSON.stringify({ title: "Tidal Pools: A Field Guide", markdown: DOC_MARKDOWN }, null, 2) }
+      : agent === "spreadsheet"
+        ? {
+            "result.csv": SHEET_CSV,
+            "changes.json": JSON.stringify(SHEET_CHANGES, null, 2),
+          }
+        : agent === "code"
+          ? { "solution.py": CODE_PYTHON }
+          : {
+              "slides.json": JSON.stringify(DECK, null, 2),
+              "notes.md": "Open on the title. Hold for two beats, then move to the first image.",
+            };
+  const artifact: Artifact = { agent, files, binary: {} };
   const run: Run = {
     id: "run-fixture",
-    text: "Make me a deck about the relationship between water, light, and the human form. Minimal, cinematic, 8 slides.",
-    agent: "slides",
+    text:
+      agent === "docx"
+        ? "Write a short field guide page about tidal pools. Calm, observational, one figure."
+        : agent === "spreadsheet"
+          ? "Review the Q3 budget and flag the biggest variances."
+          : agent === "code"
+            ? "Write a Python script that summarizes the tide-pool counts and saves a CSV."
+            : "Make me a deck about the relationship between water, light, and the human form. Minimal, cinematic, 8 slides.",
+    agent,
     model: "z-ai/glm-5.3-flash",
     preference: "balanced",
     rerun_of: null,
@@ -83,8 +176,9 @@ export default async function DesignLivePage({
   searchParams: LiveSearchParams;
 }) {
   if (!previewEnabled()) notFound();
-  const { state } = await searchParams;
-  const { run, selection } = fixture();
+  const { state, agent } = await searchParams;
+  const which = AGENTS.find((a) => a === agent) ?? "slides";
+  const { run, selection } = fixture(which);
   const status = state === "failed" || state === "running" ? state : "passed";
   run.status = status;
   selection.status = status;
@@ -110,7 +204,14 @@ export default async function DesignLivePage({
       content: [
         {
           type: "text" as const,
-          text: "I'll build a minimal 8-slide deck with a strong title, image-led sections, and a short closing. Starting with the outline.",
+          text:
+            which === "docx"
+              ? "I'll write a six-page field guide with a title page, a short intro, one figure, and a pull quote. Starting with page one."
+              : which === "spreadsheet"
+                ? "I'll compare budget to actuals, total the variances, and summarize the three largest gaps. Starting with the sheet."
+                : which === "code"
+                  ? "I'll load the counts, compute the per-pool totals, and write a clean CSV. Starting with the script."
+                  : "I'll build a minimal 8-slide deck with a strong title, image-led sections, and a short closing. Starting with the outline.",
         },
         {
           type: "tool-call" as const,
