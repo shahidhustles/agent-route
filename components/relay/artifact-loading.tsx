@@ -6,10 +6,13 @@
 export function ArtifactLoadingStage({
   counter,
   ghost = "slide",
+  label = "Preparing preview",
   progress = 0.38,
 }: {
   counter: string;
   ghost?: "slide" | "page";
+  /** The stage names the wait: writing, converting, or something the caller knows better. */
+  label?: string;
   progress?: number;
 }) {
   const percent = Math.round(Math.min(Math.max(progress, 0), 1) * 100);
@@ -25,7 +28,7 @@ export function ArtifactLoadingStage({
       </div>
 
       <div className="rs-loading-info">
-        <span className="rs-loading-label">Preparing preview</span>
+        <span className="rs-loading-label">{label}</span>
         <span aria-hidden="true" className="rs-loading-bar">
           <span style={{ width: `${percent}%` }} />
         </span>

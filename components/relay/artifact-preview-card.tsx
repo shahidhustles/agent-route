@@ -22,6 +22,8 @@ export type ArtifactPreviewCardProps = {
   progressLabel?: string;
   /** 0–1. Drives the clay bar under a streaming card. */
   progress?: number;
+  /** Opens the artifact window. The design preview omits it and stays inert. */
+  onOpen?: () => void;
 };
 
 const CODE_LINES = ["kw", "str", "pl", "num", "pl"] as const;
@@ -143,13 +145,20 @@ export function ArtifactPreviewCard({
   status = "ready",
   progressLabel,
   progress = 0,
+  onOpen,
 }: ArtifactPreviewCardProps) {
   const streaming = status === "streaming";
   const failed = status === "failed";
   const percent = Math.round(Math.min(Math.max(progress, 0), 1) * 100);
 
   return (
-    <button className="rs-card" data-status={status} type="button">
+    <button
+      aria-label={`Open ${title} artifact`}
+      className="rs-card"
+      data-status={status}
+      onClick={onOpen}
+      type="button"
+    >
       <span className="rs-card-media">
         <Thumb thumb={thumb} />
         {failed ? (

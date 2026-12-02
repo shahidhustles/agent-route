@@ -1,7 +1,11 @@
 import { BeforePreview } from "@/components/relay/before-preview";
 
 import { AfterPreview } from "./after-preview";
-import { isPreviewPage, isPreviewState } from "@/lib/preview-page";
+import { isPreviewPage, isPreviewState, previewEnabled } from "@/lib/preview-page";
+import { notFound } from "next/navigation";
+
+// Rendered per request: the variant and the state come from the query string.
+export const dynamic = "force-dynamic";
 
 type DesignSearchParams = Promise<{ page?: string; variant?: string; state?: string }>;
 
@@ -16,6 +20,7 @@ export default async function DesignPage({
 }: {
   searchParams: DesignSearchParams;
 }) {
+  if (!previewEnabled()) notFound();
   const { page, variant = "after", state } = await searchParams;
   const stage = isPreviewPage(page) ? page : "slides";
   const life = isPreviewState(state) ? state : "ready";

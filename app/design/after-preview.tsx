@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import { ArtifactFailureStage } from "@/components/relay/artifact-failure";
 import { ArtifactLoadingStage } from "@/components/relay/artifact-loading";
 import { ArtifactPreviewCard, type ArtifactThumb } from "@/components/relay/artifact-preview-card";
 import { ArtifactWindow, type ArtifactStage } from "@/components/relay/artifact-window";
@@ -70,6 +71,9 @@ type PageArtifact = {
 };
 
 const model = RUN_META.model;
+
+/** The detail a failed contract reports: the file the agent owed and did not write. */
+const FAILURE_DETAIL = "The contract failed: the agent did not write deck.pptx.";
 
 function artifactFor(page: PreviewPage): PageArtifact {
   if (page === "docx") {
@@ -247,8 +251,12 @@ export function AfterPreview({
   const artifact = artifactFor(page);
   const conversation = CONVERSATIONS[page];
   const progress = CARD_PROGRESS[page];
+  const streaming = state === "streaming";
+  const failed = state === "failed";
   const loading = state === "loading";
-  const cardStatus = state === "failed" ? "failed" : state === "streaming" ? "streaming" : "ready";
+  // A streaming or converting window is still a window: same bar, same tabs, no artifact yet.
+  const pending = loading || streaming;
+  const cardStatus = failed ? "failed" : streaming ? "streaming" : "ready";
 
   return (
     <StudioShell
@@ -262,23 +270,39 @@ export function AfterPreview({
             source={artifact.source}
             stage={artifact.stage}
             status={
-              loading
+              failed
                 ? {
-                    left: `Converting · ${model}`,
+                    left: `Failed · ${model}`,
                     center: LOADING_COPY[page].counter,
-                    right: ["$0.001"],
-                    live: true,
+                    right: ["$0.002"],
                   }
-                : artifact.status
+                : streaming
+                  ? {
+                      left: `Writing · ${model}`,
+                      center: LOADING_COPY[page].counter,
+                      right: ["$0.002"],
+                      live: true,
+                    }
+                  : loading
+                    ? {
+                        left: `Converting · ${model}`,
+                        center: LOADING_COPY[page].counter,
+                        right: ["$0.001"],
+                        live: true,
+                      }
+                    : artifact.status
             }
             title={artifact.title}
             typeLabel={artifact.typeLabel}
-            version={loading ? "v1 · converting" : "v1 · saved"}
+            version={failed ? "v1 · failed" : pending ? "v1 · saving" : "v1 · saved"}
           >
-            {loading ? (
+            {failed ? (
+              <ArtifactFailureStage detail={FAILURE_DETAIL} />
+            ) : pending ? (
               <ArtifactLoadingStage
                 counter={LOADING_COPY[page].counter}
                 ghost={LOADING_COPY[page].ghost}
+                label={streaming ? "Writing the artifact" : "Preparing preview"}
               />
             ) : (
               artifact.viewer

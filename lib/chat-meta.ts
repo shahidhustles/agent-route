@@ -91,4 +91,11 @@ export type ArtifactSelection = {
   title: string;
   docxHref: string;
   runId?: string;
+  /** The run's own state, so the window can show a streaming stage or a failed one. */
+  status?: "running" | "passed" | "failed" | "stopped" | "error";
+  /** The run's failure detail, shown inside the failed stage. */
+  detail?: string;
+  model?: string;
+  cost?: number;
+  wall?: number;
 };

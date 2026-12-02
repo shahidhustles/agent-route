@@ -24,6 +24,11 @@ export type ArtifactWindowProps = {
   source?: string;
   /** The Files tab listing. */
   files?: readonly StudioFile[];
+  /** Closes the window. The preview omits it and keeps the button inert. */
+  onClose?: () => void;
+  /** Controlled tab, for callers that need to open Source from inside the stage. */
+  tab?: ArtifactTab;
+  onTabChange?: (tab: ArtifactTab) => void;
   /** The stage for the Preview tab. */
   children: ReactNode;
 };
@@ -38,13 +43,26 @@ export function ArtifactWindow({
   stage = "dark",
   source,
   files,
+  onClose,
+  tab: controlledTab,
+  onTabChange,
   children,
 }: ArtifactWindowProps) {
-  const [tab, setTab] = useState<ArtifactTab>("preview");
+  const [ownTab, setOwnTab] = useState<ArtifactTab>("preview");
+  const tab = controlledTab ?? ownTab;
+  const setTab = (next: ArtifactTab) => {
+    setOwnTab(next);
+    onTabChange?.(next);
+  };
 
   return (
     <section aria-label={`${title} artifact`} className="rs-artifact">
-      <ArtifactDocumentBar meta={meta} title={title} typeLabel={typeLabel} />
+      <ArtifactDocumentBar
+        meta={meta}
+        onClose={onClose}
+        title={title}
+        typeLabel={typeLabel}
+      />
       <ArtifactTabs onChange={setTab} value={tab} version={version} />
       <div className="rs-artifact-stage" data-stage={stage}>
         {tab === "preview" ? (

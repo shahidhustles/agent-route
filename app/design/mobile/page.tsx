@@ -1,4 +1,9 @@
+import { previewEnabled } from "@/lib/preview-page";
+import { notFound } from "next/navigation";
 import { MobileSheet, MobileSheetBefore } from "@/components/relay/mobile-sheet";
+
+// Rendered per request: the variant and the state come from the query string.
+export const dynamic = "force-dynamic";
 
 type MobileSearchParams = Promise<{ variant?: string }>;
 
@@ -11,6 +16,7 @@ export default async function DesignMobilePage({
 }: {
   searchParams: MobileSearchParams;
 }) {
+  if (!previewEnabled()) notFound();
   const { variant = "after" } = await searchParams;
   return variant === "before" ? <MobileSheetBefore /> : <MobileSheet />;
 }

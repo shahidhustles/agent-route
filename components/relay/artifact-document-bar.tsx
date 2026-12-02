@@ -12,6 +12,8 @@ export type ArtifactDocumentBarProps = {
   title: string;
   /** File facts. The component owns the `·` separator. */
   meta: readonly string[];
+  /** Closes the window. Absent in the preview, where the button stays inert. */
+  onClose?: () => void;
 };
 
 /** The slim paper bar above the stage: what this file is, and what you can do to it. */
@@ -19,6 +21,7 @@ export function ArtifactDocumentBar({
   typeLabel,
   title,
   meta,
+  onClose,
 }: ArtifactDocumentBarProps) {
   return (
     <div className="rs-docbar">
@@ -40,7 +43,7 @@ export function ArtifactDocumentBar({
         <button aria-label="More actions" className="rs-action" type="button">
           <EllipsisIcon size={14} strokeWidth={1.6} />
         </button>
-        <button aria-label="Close artifact" className="rs-action" type="button">
+        <button aria-label="Close artifact" className="rs-action" onClick={onClose} type="button">
           <XIcon size={15} strokeWidth={1.6} />
         </button>
       </div>

@@ -1,3 +1,10 @@
+/**
+ * The design previews are demos: they render mock artifacts and must not be public. They are on in
+ * development, and in production only when DESIGN_PREVIEW=1 is set for a review deployment.
+ */
+export const previewEnabled = () =>
+  process.env.NODE_ENV !== "production" || process.env.DESIGN_PREVIEW === "1";
+
 export const PREVIEW_PAGES = [
   "slides",
   "docx",
