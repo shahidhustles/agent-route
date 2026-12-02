@@ -8,6 +8,8 @@ import type { ChatTransport, UIMessage } from "ai";
 import {
   AssistantRuntimeProvider,
   ThreadPrimitive,
+  useLocalRuntime,
+  type ThreadMessageLike,
   ComposerPrimitive,
   MessagePrimitive,
   ActionBarPrimitive,
@@ -43,6 +45,7 @@ import {
   Library,
   Terminal,
   Search,
+  LogOut,
   Pencil,
   Brain,
 } from "lucide-react";
@@ -57,13 +60,15 @@ import {
   ToolGroupTrigger,
   ToolGroupContent,
 } from "@/components/assistant-ui/elements/tool-group.aui";
-import { ArtifactCard } from "@/components/assistant-ui/elements/artifact-card";
+import { ArtifactPreviewCard } from "@/components/relay/artifact-preview-card";
+import { LiveArtifactPanel } from "@/components/relay/live-artifact";
+import { artifactMeta, artifactTitle, streamingLabel, thumbForAgent } from "@/lib/live-artifact";
 import {
   CanvasSplit,
   CanvasSplitThread,
   CanvasSplitDocument,
 } from "@/components/assistant-ui/elements/canvas-split";
-import { ArtifactView, ArtifactSkeleton } from "@/components/artifact-view";
+import { ArtifactSkeleton } from "@/components/artifact-view";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -113,6 +118,11 @@ const ChatContext = createContext<{
 }>({ options: initial, setOptions: () => {}, openArtifact: () => {} });
 const useChat = () => useContext(ChatContext);
 const titleCase = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+/** The run status is a plain string in the chat metadata; narrow it for the artifact window. */
+const runStatus = (s: string | undefined): ArtifactSelection["status"] =>
+  s === "running" || s === "passed" || s === "failed" || s === "stopped" || s === "error"
+    ? s
+    : undefined;
 const errorText = (e: unknown) =>
   e instanceof Error ? e.message : "Something went wrong. Try again.";
 
@@ -237,9 +247,12 @@ function RunSaver({ db, userId }: { db: Db; userId: string }) {
 function ChatShell({
   artifact,
   footer,
+  fixture = false,
 }: {
   artifact: ArtifactSelection | null;
   footer: ReactNode;
+  /** The design fixture has no backend, no saved threads, and no router status to poll. */
+  fixture?: boolean;
 }) {
   const aui = useAui();
   const mobile = useIsMobile();
@@ -265,14 +278,17 @@ function ChatShell({
         ?.text,
   );
   useEffect(() => {
+    if (fixture) return;
     const item = aui.threads.item("main");
     // A reopened chat keeps its stored title instead of being renamed again.
     if (firstText && !item.getState().title) item.rename(firstText.slice(0, 60));
-  }, [firstText, threadId, aui]);
+  }, [firstText, threadId, aui, fixture]);
   useEffect(() => {
+    // Switching chats closes the window. The fixture opens with a window, so it keeps it.
+    if (fixture) return;
     openArtifact(null);
     setSidebar(false);
-  }, [threadId, openArtifact]);
+  }, [threadId, openArtifact, fixture]);
   // A link ending in ?artifact=<run id> reopens that run's preview, so a finished file can be shared or reloaded.
   useEffect(() => {
     const id = new URLSearchParams(window.location.search).get("artifact");
@@ -282,18 +298,24 @@ function ChatShell({
         if (run.artifact)
           openArtifact({
             artifact: run.artifact,
-            title: AGENT_LABEL[run.agent],
+            title: artifactTitle(run.artifact),
             docxHref: `/api/py/runs/${run.id}/docx`,
             runId: run.id,
+            status: runStatus(run.status),
+            detail: run.result?.detail,
+            model: run.model,
+            cost: run.result?.cost_usd,
+            wall: run.result?.wall_s,
           });
       })
       .catch((e) => toast.error(errorText(e)));
   }, [openArtifact]);
   useEffect(() => {
+    if (fixture) return;
     void refreshStatus();
     const timer = setInterval(refreshStatus, 8000);
     return () => clearInterval(timer);
-  }, []);
+  }, [fixture]);
   const newChat = () => {
     if (running) aui.thread.cancelRun();
     aui.threads.switchToNewThread();
@@ -302,7 +324,7 @@ function ChatShell({
     setSidebar(false);
   };
   return (
-    <div className="chat-app">
+    <div className="chat-app relay-studio rs-live">
       {sidebar && (
         <button
           className="nav-scrim"
@@ -364,7 +386,7 @@ function ChatShell({
             <Pencil size={18} />
           </button>
         </header>
-        {(offline || status?.stopped) && (
+        {!fixture && (offline || status?.stopped) && (
           <div className="connection-notice" role="status">
             {offline
               ? "The backend is unavailable. Reconnecting…"
@@ -400,26 +422,8 @@ function ChatShell({
 function ArtifactPanel({ artifact }: { artifact: ArtifactSelection }) {
   const { openArtifact } = useChat();
   return (
-    <CanvasSplitDocument className="artifact-panel" role="region" aria-label="Artifact preview">
-      <header className="artifact-header">
-        <FileText size={18} />
-        <span>{artifact.title}</span>
-        <button
-          className="icon-button ml-auto"
-          aria-label="Close artifact"
-          onClick={() => openArtifact(null)}
-        >
-          <X size={18} />
-        </button>
-      </header>
-      <div className="artifact-content">
-        <ArtifactView
-          key={artifact.docxHref}
-          artifact={artifact.artifact}
-          docxHref={artifact.docxHref}
-          runId={artifact.runId}
-        />
-      </div>
+    <CanvasSplitDocument className="rs-artifact-slot" role="region" aria-label="Artifact preview">
+      <LiveArtifactPanel selection={artifact} onClose={() => openArtifact(null)} />
     </CanvasSplitDocument>
   );
 }
@@ -494,7 +498,6 @@ function AssistantMessage() {
   const running = useAuiState((s) => s.message.status?.type === "running");
   const content = useAuiState((s) => s.message.content);
   const { openArtifact } = useChat();
-  const opened = useRef<string | null>(null);
   // A tab that closed mid-run leaves the message with a runId but no final run metadata. Ask the backend
   // for the run until it finishes, so the reply and artifact come back without rerunning the agent.
   const [recovered, setRecovered] = useState<Run | null>(null);
@@ -523,17 +526,8 @@ function AssistantMessage() {
   }, [runId, knownStatus]);
   const run = recovered ?? meta.run;
   const effectiveMeta: ChatMeta = run ? { ...meta, run } : meta;
-  useEffect(() => {
-    if (run?.artifact && opened.current !== run.id) {
-      opened.current = run.id;
-      openArtifact({
-        artifact: run.artifact,
-        title: AGENT_LABEL[run.agent],
-        docxHref: `/api/py/runs/${run.id}/docx`,
-        runId: run.id,
-      });
-    }
-  }, [run, openArtifact]);
+  // No auto-open: a finished run leaves the card in the chat, and the card is the only door into
+  // the artifact window.
   const tools = content.filter((p) => p.type === "tool-call");
   const artifact = run?.artifact;
   return (
@@ -559,25 +553,38 @@ function AssistantMessage() {
           return null;
         }}
       </MessagePrimitive.GroupedParts>
-      {artifact && run && (
-        <button
-          className="artifact-card-button"
-          aria-label={`Open ${AGENT_LABEL[run.agent]} artifact`}
-          onClick={() => {
+      {running || run?.status === "running" ? (
+        <ArtifactPreviewCard
+          meta=""
+          progress={Math.min(0.15 + tools.length * 0.12, 0.92)}
+          progressLabel={streamingLabel(
+            [...tools].reverse().find((t) => t.toolName !== "text")?.toolName,
+          )}
+          status="streaming"
+          thumb={thumbForAgent(run?.agent ?? "code")}
+          title={run ? AGENT_LABEL[run.agent] : "Artifact"}
+        />
+      ) : artifact && run ? (
+        <ArtifactPreviewCard
+          meta={artifactMeta(artifact).join(" · ")}
+          onOpen={() =>
             openArtifact({
               artifact,
-              title: AGENT_LABEL[run.agent],
+              title: artifactTitle(artifact),
               docxHref: `/api/py/runs/${run.id}/docx`,
               runId: run.id,
-            });
-          }}
-        >
-          <ArtifactCard
-            title={AGENT_LABEL[run.agent]}
-            meta={run.status === "failed" ? "Contract failed · click to open" : "Click to open preview"}
-          />
-        </button>
-      )}
+              status: runStatus(run.status),
+              detail: run.result?.detail,
+              model: run.model,
+              cost: run.result?.cost_usd,
+              wall: run.result?.wall_s,
+            })
+          }
+          status={run.status === "failed" || run.status === "error" ? "failed" : "ready"}
+          thumb={thumbForAgent(run.agent)}
+          title={artifactTitle(artifact)}
+        />
+      ) : null}
       {run && <RunStatus status={run.status} detail={run.result?.detail} />}
       {!running && <ReplyActions meta={effectiveMeta} />}
       <AuiIf condition={(s) => s.message.status?.type === "incomplete"}>
@@ -1062,7 +1069,12 @@ function RecordedLibrary({
     const path = `recorded/${row.model.split("/").pop()}/${agent}/${row.task_id}`;
     try {
       const artifact = await api<Artifact>(path);
-      openArtifact({ artifact, title: AGENT_LABEL[agent], docxHref: `/api/py/${path}/docx` });
+      openArtifact({
+        artifact,
+        title: artifactTitle(artifact),
+        docxHref: `/api/py/${path}/docx`,
+        status: "passed",
+      });
       onOpenChange(false);
     } catch (e) {
       toast.error(errorText(e));
@@ -1093,5 +1105,55 @@ function RecordedLibrary({
         {!index.length && <ArtifactSkeleton />}
       </DialogContent>
     </Dialog>
+  );
+}
+
+/** The signed-in footer, with no Clerk session behind it: the fixture has no account. */
+function FixtureFooter() {
+  return (
+    <div className="sidebar-account">
+      <div className="sidebar-footer">
+        <span className="fixture-avatar">S</span>
+        <div className="account-text">
+          <span>Shahid</span>
+          <p>shahid@example.com</p>
+        </div>
+      </div>
+      <button className="nav-button" type="button">
+        <LogOut size={17} />
+        Sign out
+      </button>
+    </div>
+  );
+}
+
+/**
+ * The live shell with a seeded conversation, for `/design/live`. It mounts the same `ChatShell` the
+ * app runs, so the shell, the artifact window, and the card can be checked without signing in. The
+ * only differences are that nothing is fetched, nothing is saved, and the run is a fixture.
+ */
+export function LiveShell({
+  messages,
+  artifact,
+}: {
+  messages: readonly ThreadMessageLike[];
+  artifact: ArtifactSelection | null;
+}) {
+  const [selected, setSelected] = useState<ArtifactSelection | null>(artifact);
+  const options = useMemo(() => initial, []);
+  const runtime = useLocalRuntime(
+    {
+      async *run() {
+        yield { content: [] };
+      },
+    },
+    { initialMessages: messages },
+  );
+  return (
+    <AssistantRuntimeProvider runtime={runtime}>
+      <ChatContext.Provider value={{ options, setOptions: () => {}, openArtifact: setSelected }}>
+        <ChatShell artifact={selected} fixture footer={<FixtureFooter />} />
+      </ChatContext.Provider>
+    </AssistantRuntimeProvider>
   );
 }

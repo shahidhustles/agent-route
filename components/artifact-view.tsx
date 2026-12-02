@@ -259,8 +259,8 @@ function RealFile({ artifact, runId }: { artifact: Artifact; runId: string }) {
   return <Bad>The agent did not write its output file, so there is nothing to preview. Raw output lists what it did write.</Bad>;
 }
 
-export function ArtifactView({ artifact, docxHref, forceRaw, runId }: { artifact: Artifact; docxHref?: string; forceRaw?: boolean; runId?: string }) {
-  const [tab, setTab] = useState<"rendered" | "raw">(forceRaw ? "raw" : "rendered");
+/** The rendered artifact alone, without the Rendered/Raw switch. The design shell owns the tabs. */
+export function ArtifactBody({ artifact, docxHref, runId }: { artifact: Artifact; docxHref?: string; runId?: string }) {
   const f = artifact.files;
   let body: React.ReactNode;
   if (artifact.contract === "files" && runId) body = <RealFile artifact={artifact} runId={runId} />;
@@ -295,6 +295,11 @@ export function ArtifactView({ artifact, docxHref, forceRaw, runId }: { artifact
       body = <SceneView content={f["scene.jsonl"] ?? ""} />;
       break;
   }
+  return <>{body}</>;
+}
+
+export function ArtifactView({ artifact, docxHref, forceRaw, runId }: { artifact: Artifact; docxHref?: string; forceRaw?: boolean; runId?: string }) {
+  const [tab, setTab] = useState<"rendered" | "raw">(forceRaw ? "raw" : "rendered");
   return (
     <div>
       <TabList
@@ -304,7 +309,11 @@ export function ArtifactView({ artifact, docxHref, forceRaw, runId }: { artifact
         onChange={setTab}
         value={tab}
       />
-      {tab === "rendered" ? body : <Raw files={f} binary={artifact.binary} />}
+      {tab === "rendered" ? (
+        <ArtifactBody artifact={artifact} docxHref={docxHref} runId={runId} />
+      ) : (
+        <Raw files={artifact.files} binary={artifact.binary} />
+      )}
     </div>
   );
 }
