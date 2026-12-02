@@ -1,10 +1,10 @@
 export type ArtifactStatus = {
-  agent: string;
-  model: string;
-  /** e.g. `Page 1 of 8`. */
-  page: string;
-  zoom: string;
-  cost: string;
+  /** e.g. `Code · GLM 5.3 Flash`. */
+  left: string;
+  /** e.g. `Python · 84 lines`. */
+  center: string;
+  /** The right side, e.g. `["UTF-8", "$0.003"]`. */
+  right: readonly string[];
   /** The sage dot: live, saved, or nothing. */
   live?: boolean;
 };
@@ -15,12 +15,13 @@ export function ArtifactStatusBar({ status }: { status: ArtifactStatus }) {
     <div className="rs-statusbar">
       <span className="rs-status-left">
         {status.live ? <span aria-hidden="true" className="rs-status-dot" /> : null}
-        {status.agent} · {status.model}
+        {status.left}
       </span>
-      <span className="rs-status-center">{status.page}</span>
+      <span className="rs-status-center">{status.center}</span>
       <span className="rs-status-right">
-        <span>{status.zoom}</span>
-        <span>{status.cost}</span>
+        {status.right.map((item) => (
+          <span key={item}>{item}</span>
+        ))}
       </span>
     </div>
   );

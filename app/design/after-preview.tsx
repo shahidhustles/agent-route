@@ -2,7 +2,11 @@ import type { ReactNode } from "react";
 
 import { ArtifactPreviewCard, type ArtifactThumb } from "@/components/relay/artifact-preview-card";
 import { ArtifactWindow } from "@/components/relay/artifact-window";
+import { CodeViewer } from "@/components/relay/code-viewer";
+import { DiagramViewer } from "@/components/relay/diagram-viewer";
 import { DocumentViewer } from "@/components/relay/document-viewer";
+import { MapViewer } from "@/components/relay/map-viewer";
+import { SceneViewer } from "@/components/relay/scene-viewer";
 import { SheetViewer } from "@/components/relay/sheet-viewer";
 import { SlideViewer } from "@/components/relay/slide-viewer";
 import { StudioComposer } from "@/components/relay/studio-composer";
@@ -13,17 +17,29 @@ import { StudioThread } from "@/components/relay/studio-thread";
 import {
   ACTIVE_CHAT,
   ARTIFACT_TITLE,
+  CODE,
+  CODE_FILES,
+  CODE_SOURCE,
   CONVERSATIONS,
   DECK,
   DECK_FILES,
   DECK_SOURCE,
+  DIAGRAM,
+  DIAGRAM_FILES,
+  DIAGRAM_SOURCE,
   DOC,
   DOC_FILES,
   DOC_SOURCE,
   FILE_META,
   FILE_META_PARTS,
   FOLLOW_UPS,
+  MAP,
+  MAP_FILES,
+  MAP_SOURCE,
   RUN_META,
+  SCENE,
+  SCENE_FILES,
+  SCENE_SOURCE,
   SIDEBAR_CHATS,
   SHEET,
   SHEET_FILES,
@@ -37,6 +53,8 @@ type PageArtifact = {
   card: { title: string; meta: string; thumb: ArtifactThumb };
 };
 
+const model = RUN_META.model;
+
 function artifactFor(page: PreviewPage): PageArtifact {
   if (page === "docx") {
     return {
@@ -47,11 +65,9 @@ function artifactFor(page: PreviewPage): PageArtifact {
           source={DOC_SOURCE}
           stage="paper"
           status={{
-            agent: "Document",
-            model: RUN_META.model,
-            page: "Page 1 of 6",
-            zoom: "Fit · 100%",
-            cost: "$0.002",
+            left: `Document · ${model}`,
+            center: "Page 1 of 6",
+            right: ["Fit · 100%", "$0.002"],
             live: true,
           }}
           title={DOC.title}
@@ -77,11 +93,9 @@ function artifactFor(page: PreviewPage): PageArtifact {
           source={SHEET_SOURCE}
           stage="paper"
           status={{
-            agent: "Spreadsheet",
-            model: RUN_META.model,
-            page: "Sheet 1 of 3",
-            zoom: "Fit · 100%",
-            cost: "$0.004",
+            left: `Spreadsheet · ${model}`,
+            center: "Sheet 1 of 3",
+            right: ["Fit · 100%", "$0.004"],
             live: true,
           }}
           title={SHEET.title}
@@ -98,6 +112,118 @@ function artifactFor(page: PreviewPage): PageArtifact {
     };
   }
 
+  if (page === "code") {
+    return {
+      window: (
+        <ArtifactWindow
+          files={CODE_FILES}
+          meta={CODE.fileMeta}
+          source={CODE_SOURCE}
+          stage="dark"
+          status={{
+            left: `Code · ${model}`,
+            center: "Python · 84 lines",
+            right: ["UTF-8", "$0.003"],
+            live: true,
+          }}
+          title={CODE.file}
+          typeLabel="PY"
+        >
+          <CodeViewer />
+        </ArtifactWindow>
+      ),
+      card: {
+        title: CODE.file,
+        meta: CODE.fileMeta.join(" · "),
+        thumb: { kind: "code" },
+      },
+    };
+  }
+
+  if (page === "map") {
+    return {
+      window: (
+        <ArtifactWindow
+          files={MAP_FILES}
+          meta={MAP.fileMeta}
+          source={MAP_SOURCE}
+          stage="dark"
+          status={{
+            left: `Map · ${model}`,
+            center: "6 sites",
+            right: ["Zoom 11", "$0.004"],
+            live: true,
+          }}
+          title={MAP.title}
+          typeLabel="HTML"
+        >
+          <MapViewer />
+        </ArtifactWindow>
+      ),
+      card: {
+        title: MAP.title,
+        meta: MAP.fileMeta.join(" · "),
+        thumb: { kind: "map" },
+      },
+    };
+  }
+
+  if (page === "diagram") {
+    return {
+      window: (
+        <ArtifactWindow
+          files={DIAGRAM_FILES}
+          meta={DIAGRAM.fileMeta}
+          source={DIAGRAM_SOURCE}
+          stage="dark"
+          status={{
+            left: `Diagram · ${model}`,
+            center: "12 nodes",
+            right: ["SVG", "$0.002"],
+            live: true,
+          }}
+          title={DIAGRAM.title}
+          typeLabel="HTML"
+        >
+          <DiagramViewer />
+        </ArtifactWindow>
+      ),
+      card: {
+        title: DIAGRAM.title,
+        meta: DIAGRAM.fileMeta.join(" · "),
+        thumb: { kind: "diagram" },
+      },
+    };
+  }
+
+  if (page === "scene") {
+    return {
+      window: (
+        <ArtifactWindow
+          files={SCENE_FILES}
+          meta={SCENE.fileMeta}
+          source={SCENE_SOURCE}
+          stage="dark"
+          status={{
+            left: `3D scene · ${model}`,
+            center: "1 scene",
+            right: ["WebGL", "$0.005"],
+            live: true,
+          }}
+          title={SCENE.title}
+          typeLabel="HTML"
+        >
+          <SceneViewer />
+        </ArtifactWindow>
+      ),
+      card: {
+        title: SCENE.title,
+        meta: SCENE.fileMeta.join(" · "),
+        thumb: { kind: "scene" },
+      },
+    };
+  }
+
   return {
     window: (
       <ArtifactWindow
@@ -106,11 +232,9 @@ function artifactFor(page: PreviewPage): PageArtifact {
         source={DECK_SOURCE}
         stage="dark"
         status={{
-          agent: RUN_META.agent,
-          model: RUN_META.model,
-          page: `Page 1 of ${SLIDE_COUNT}`,
-          zoom: "Fit · 100%",
-          cost: RUN_META.cost,
+          left: `${RUN_META.agent} · ${model}`,
+          center: `Page 1 of ${SLIDE_COUNT}`,
+          right: ["Fit · 100%", RUN_META.cost],
           live: true,
         }}
         title={ARTIFACT_TITLE}

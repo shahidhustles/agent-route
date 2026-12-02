@@ -143,12 +143,56 @@ export const CONVERSATIONS: Record<PreviewPage, StudioConversation> = {
       { id: "export", label: "Export", text: "Exported workbook.xlsx" },
     ],
   },
+  code: {
+    user: "Write a Python script that summarizes the tide-pool counts and saves a CSV.",
+    assistant:
+      "I'll load the counts, compute the per-pool totals, and write a clean CSV. Starting with the script.",
+    steps: [
+      { id: "route", label: "Route", text: "Routed to Code · GLM 5.3 Flash" },
+      { id: "write", label: "Write", text: "Wrote 84 lines" },
+      { id: "export", label: "Export", text: "Exported solution.py" },
+    ],
+  },
+  map: {
+    user: "Map the six tide-pool sites around Lisbon with short access notes.",
+    assistant:
+      "I'll place the six sites on a dark map, add the access notes, and export an interactive page. Starting with the map.",
+    steps: [
+      { id: "route", label: "Route", text: "Routed to Map · GLM 5.3 Flash" },
+      { id: "place", label: "Place", text: "Placed 6 sites" },
+      { id: "export", label: "Export", text: "Exported map.html" },
+    ],
+  },
+  diagram: {
+    user: "Diagram the tide-pool food web for the field guide.",
+    assistant:
+      "I'll map the producers, grazers, and predators, then export it as a clean SVG-ready diagram. Starting with the nodes.",
+    steps: [
+      { id: "route", label: "Route", text: "Routed to Diagram · GLM 5.3 Flash" },
+      { id: "build", label: "Build", text: "Built 12 nodes" },
+      { id: "export", label: "Export", text: "Exported diagram.html" },
+    ],
+  },
+  scene: {
+    user: "Build a 3D cross-section of a tide pool at low tide.",
+    assistant:
+      "I'll model the shelf, the pool, and the water line, then export an orbitable scene. Starting with the geometry.",
+    steps: [
+      { id: "route", label: "Route", text: "Routed to 3D scene · GLM 5.3 Flash" },
+      { id: "build", label: "Build", text: "Built the shelf and pool" },
+      { id: "export", label: "Export", text: "Exported scene.html" },
+    ],
+  },
 };
 
 export const FOLLOW_UPS: Record<PreviewPage, readonly string[]> = {
   slides: ["Add speaker notes", "Make the tone warmer", "Export as PDF"],
   docx: ["Tighten the intro", "Add a second figure", "Export as PDF"],
   sheet: ["Show the variance chart", "Add a note column", "Export as CSV"],
+  code: ["Add a chart", "Handle missing pools", "Run the script"],
+  map: ["Add photos", "Show the tide times", "Export as image"],
+  diagram: ["Add a legend", "Simplify the labels", "Export as SVG"],
+  scene: ["Add labels", "Animate the tide", "Export as GLB"],
 };
 
 const BASE_CHATS: readonly StudioChat[] = [
@@ -159,18 +203,30 @@ const BASE_CHATS: readonly StudioChat[] = [
 ];
 
 const TIDAL_CHAT: StudioChat = { id: "tidal", title: "Tidal Pools field guide", time: "1d" };
+const LISBON_SITES: StudioChat = { id: "lisbon-sites", title: "Lisbon field sites", time: "3h" };
+const SCRIPT_CHAT: StudioChat = { id: "script", title: "Tide-pool counts script", time: "4h" };
+const FOOD_WEB: StudioChat = { id: "foodweb", title: "Tide-pool food web", time: "2d" };
+const SECTION: StudioChat = { id: "section", title: "Tide-pool cross-section", time: "2d" };
 
-/** The document page has its own saved chat, so the sidebar shows what is open. */
+/** Every page opens the chat it belongs to, so the sidebar shows what is in the main column. */
 export const SIDEBAR_CHATS: Record<PreviewPage, readonly StudioChat[]> = {
   slides: BASE_CHATS,
   docx: [...BASE_CHATS.slice(0, 3), TIDAL_CHAT],
   sheet: BASE_CHATS,
+  code: [BASE_CHATS[0], BASE_CHATS[1], LISBON_SITES, SCRIPT_CHAT],
+  map: [BASE_CHATS[0], BASE_CHATS[1], LISBON_SITES, SCRIPT_CHAT],
+  diagram: [BASE_CHATS[0], BASE_CHATS[1], FOOD_WEB, SCRIPT_CHAT],
+  scene: [BASE_CHATS[0], BASE_CHATS[1], SECTION, FOOD_WEB],
 };
 
 export const ACTIVE_CHAT: Record<PreviewPage, string> = {
   slides: "water",
   docx: "tidal",
   sheet: "budget",
+  code: "script",
+  map: "lisbon-sites",
+  diagram: "foodweb",
+  scene: "section",
 };
 
 export const SPEND = { used: "$0.42", cap: "$5.00", ratio: 0.084 } as const;
@@ -286,4 +342,192 @@ export const SHEET_FILES: readonly StudioFile[] = [
   { name: "q3-budget.xlsx", meta: "86 KB" },
   { name: "q3-budget.csv", meta: "1.8 KB" },
   { name: "summary.md", meta: "0.9 KB" },
+];
+
+/** Page 3: the script the code stage has to hold. */
+export const CODE = {
+  file: "tidal_pool_analysis.py",
+  fileMeta: ["Python", "84 lines", "3.2 KB"],
+  script: `"""Summarize tide-pool counts and write one row per pool."""
+
+from __future__ import annotations
+
+import argparse
+import csv
+from collections import defaultdict
+from pathlib import Path
+
+SOURCE = Path("counts.csv")
+TARGET = Path("summary.csv")
+POOLS = ("Adraga", "Cabo Raso", "Grande", "Arrábida", "Ursa", "Cascais")
+
+
+def load_counts(path: Path) -> dict[str, list[int]]:
+    """Read the survey file into one list of counts per pool."""
+    counts: dict[str, list[int]] = defaultdict(list)
+    with path.open(newline="") as handle:
+        for row in csv.DictReader(handle):
+            pool = row["pool"].strip()
+            if pool not in POOLS:
+                continue
+            counts[pool].append(int(row["count"]))
+    return counts
+
+
+def summarize(counts: dict[str, list[int]]) -> list[dict[str, object]]:
+    """Total and average each pool, keeping the survey order."""
+    rows: list[dict[str, object]] = []
+    for pool in POOLS:
+        values = counts.get(pool, [])
+        total = sum(values)
+        mean = round(total / len(values), 1) if values else 0.0
+        rows.append({"pool": pool, "samples": len(values),
+                     "total": total, "mean": mean})
+    return rows
+
+
+def write_summary(rows: list[dict[str, object]], path: Path) -> None:
+    fields = ["pool", "samples", "total", "mean"]
+    with path.open("w", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=fields)
+        writer.writeheader()
+        writer.writerows(rows)
+
+
+def describe(rows: list[dict[str, object]]) -> str:
+    """One line per pool, names padded to the widest."""
+    width = max(len(str(row["pool"])) for row in rows)
+    lines = []
+    for row in rows:
+        name = str(row["pool"]).ljust(width)
+        lines.append(f"{name} {row['total']:>5} {row['mean']:>6}")
+    return "\\n".join(lines)
+
+
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--source", type=Path, default=SOURCE)
+    parser.add_argument("--target", type=Path, default=TARGET)
+    return parser.parse_args()
+
+
+def main() -> None:
+    args = parse_args()
+    rows = summarize(load_counts(args.source))
+    write_summary(rows, args.target)
+    print(describe(rows))
+    top = sorted(rows, key=lambda row: row["total"], reverse=True)[:3]
+    for row in top:
+        print(f"{row['pool']:<12} {row['total']:>5}")
+
+
+if __name__ == "__main__":
+    main()`,
+} as const;
+
+export const CODE_SOURCE = CODE.script;
+
+export const CODE_FILES: readonly StudioFile[] = [
+  { name: "tidal_pool_analysis.py", meta: "3.2 KB" },
+  { name: "counts.csv", meta: "640 B" },
+  { name: "summary.csv", meta: "210 B" },
+];
+
+/** Page 3: the map. Positions are in the stage's 1000x760 viewBox. */
+export type MapSite = {
+  id: string;
+  name: string;
+  note: string;
+  x: number;
+  y: number;
+};
+
+export const MAP = {
+  title: "Lisbon Field Sites",
+  fileMeta: ["HTML", "6 sites", "1.8 MB"],
+  sites: [
+    { id: "grande", name: "Praia Grande", note: "Boardwalk at the north end.", x: 231, y: 116 },
+    { id: "ursa", name: "Praia da Ursa", note: "Steep path from the cliff.", x: 205, y: 186 },
+    { id: "adraga", name: "Praia da Adraga", note: "Steps down from the car park.", x: 198, y: 250 },
+    { id: "raso", name: "Cabo Raso", note: "Lighthouse track, 10 min.", x: 211, y: 318 },
+    { id: "cascais", name: "Cascais", note: "Town steps, 3 min.", x: 257, y: 386 },
+    {
+      id: "arrabida",
+      name: "Portinho da Arrábida",
+      note: "Shore road, low tide only.",
+      x: 700,
+      y: 508,
+    },
+  ] satisfies readonly MapSite[],
+} as const;
+
+export const MAP_SOURCE = `<div id="map" data-pitch="0" data-sites="6"></div>
+<script>
+  const sites = [
+    { name: "Praia da Adraga", lng: -9.472, lat: 38.803 },
+    { name: "Cabo Raso",      lng: -9.486, lat: 38.710 },
+    { name: "Praia Grande",   lng: -9.475, lat: 38.807 },
+    { name: "Portinho",       lng: -8.983, lat: 38.483 },
+    { name: "Praia da Ursa",  lng: -9.490, lat: 38.792 },
+    { name: "Cascais",        lng: -9.421, lat: 38.698 },
+  ];
+  new maplibregl.Map({ container: "map", style: "dark-matter" });
+</script>`;
+
+export const MAP_FILES: readonly StudioFile[] = [
+  { name: "map.html", meta: "1.8 MB" },
+  { name: "sites.geojson", meta: "4.2 KB" },
+  { name: "access-notes.md", meta: "1.1 KB" },
+];
+
+/** Page 3: the food web. Twelve nodes, fifteen edges. */
+export const DIAGRAM = {
+  title: "Tide Pool Food Web",
+  fileMeta: ["HTML", "12 nodes", "420 KB"],
+  definition: `flowchart TD
+  sun["Sunlight"] --> algae["Algae"]
+  sun --> diatoms["Diatoms"]
+  diatoms --> amphipod["Amphipods"]
+  detritus["Detritus"] --> amphipod
+  detritus --> worm["Polychaetes"]
+  algae --> limpet["Limpets"]
+  algae --> winkle["Periwinkles"]
+  limpet --> crab["Shore crabs"]
+  winkle --> crab
+  amphipod --> blenny["Blenny"]
+  worm --> blenny
+  crab --> anemone["Anemones"]
+  crab --> gull["Herring gull"]
+  blenny --> gull
+  blenny --> anemone`,
+} as const;
+
+export const DIAGRAM_SOURCE = DIAGRAM.definition;
+
+export const DIAGRAM_FILES: readonly StudioFile[] = [
+  { name: "diagram.html", meta: "420 KB" },
+  { name: "foodweb.mmd", meta: "1.2 KB" },
+  { name: "diagram.svg", meta: "38 KB" },
+];
+
+/** Page 3: the scene. A presentational cross-section stands in for the WebGL canvas. */
+export const SCENE = {
+  title: "Tide Pool Cross-Section",
+  fileMeta: ["HTML", "1 scene", "2.1 MB"],
+} as const;
+
+export const SCENE_SOURCE = `{
+  "kind": "scene",
+  "camera": { "distance": 8, "pitch": 28, "orbit": true },
+  "objects": [
+    { "type": "shelf", "profile": "stepped", "material": "rock" },
+    { "type": "pool", "depth": 0.4, "surface": "water" },
+    { "type": "waterline", "at": 0.32, "style": "dashed" }
+  ]
+}`;
+
+export const SCENE_FILES: readonly StudioFile[] = [
+  { name: "scene.html", meta: "2.1 MB" },
+  { name: "shelf.glb", meta: "1.4 MB" },
+  { name: "scene.json", meta: "6.8 KB" },
 ];

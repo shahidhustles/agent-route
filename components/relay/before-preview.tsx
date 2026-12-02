@@ -8,12 +8,20 @@ import {
 } from "lucide-react";
 
 import { ArtifactCard } from "@/components/assistant-ui/elements/artifact-card";
+import { CodeView } from "@/components/blocks/code/code-view";
+import { DiagramCanvas } from "@/components/relay/diagram-viewer";
+import { MapViewer } from "@/components/relay/map-viewer";
+import { SceneArtwork } from "@/components/relay/scene-viewer";
 import {
   ACCOUNT,
   ARTIFACT_TITLE,
+  CODE,
   CONVERSATIONS,
   DECK,
+  DIAGRAM,
   DOC,
+  MAP,
+  SCENE,
   SIDEBAR_CHATS,
   SHEET,
   SPEND,
@@ -26,12 +34,20 @@ const AGENT_LABEL: Record<PreviewPage, string> = {
   slides: "Slides",
   docx: "Document",
   sheet: "Spreadsheet",
+  code: "Code",
+  map: "Map",
+  diagram: "Diagram",
+  scene: "3D scene",
 };
 
 const CARD_TITLE: Record<PreviewPage, string> = {
   slides: ARTIFACT_TITLE,
   docx: DOC.title,
   sheet: SHEET.title,
+  code: CODE.file,
+  map: MAP.title,
+  diagram: DIAGRAM.title,
+  scene: SCENE.title,
 };
 
 const usd = (value: number) => value.toLocaleString("en-US");
@@ -236,6 +252,22 @@ export function BeforePreview({ page }: { page: PreviewPage }) {
               {page === "docx" ? <BeforeDocument /> : null}
               {page === "sheet" ? <BeforeSheet /> : null}
               {page === "slides" ? <BeforeSlides /> : null}
+              {page === "code" ? <CodeView content={CODE.script} /> : null}
+              {page === "map" ? (
+                <div className="rs-before-embed">
+                  <MapViewer chrome={false} tone="light" />
+                </div>
+              ) : null}
+              {page === "diagram" ? (
+                <div className="rs-before-embed rs-before-embed-paper">
+                  <DiagramCanvas definition={DIAGRAM.definition} />
+                </div>
+              ) : null}
+              {page === "scene" ? (
+                <div className="rs-before-embed rs-before-embed-dark">
+                  <SceneArtwork />
+                </div>
+              ) : null}
             </div>
           </div>
         </div>
