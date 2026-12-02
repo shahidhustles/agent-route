@@ -86,10 +86,6 @@ export async function POST(request: Request) {
       writer.write({ type: "start", messageId: crypto.randomUUID() });
       let runId: string | undefined;
       let active: string | undefined;
-      const cancel = () => {
-        if (runId) void backend(`runs/${runId}/cancel`, {}).catch(() => {});
-      };
-      request.signal.addEventListener("abort", cancel, { once: true });
       const finishStep = () => {
         if (active)
           writer.write({
@@ -122,10 +118,6 @@ export async function POST(request: Request) {
           });
           runId = started.id;
           writer.write({ type: "message-metadata", messageMetadata: { runId } });
-          if (request.signal.aborted) {
-            cancel();
-            return;
-          }
           const response = await fetch(`${BACKEND}/runs/${runId}/events`, {
             signal: request.signal,
             cache: "no-store",
@@ -168,7 +160,7 @@ export async function POST(request: Request) {
           const finalText = run.result?.final_text;
           const detail = run.result?.detail || "The run finished.";
           const reply =
-            finalText && (run.status === "stopped" || run.status === "error")
+            finalText && run.status !== "passed"
               ? `${finalText}\n\n${detail}`
               : finalText || detail;
           writer.write({ type: "text-start", id: "answer" });
@@ -205,10 +197,7 @@ export async function POST(request: Request) {
         writer.write({ type: "finish" });
       } catch (error) {
         finishStep();
-        if (request.signal.aborted) {
-          cancel();
-          return;
-        }
+        if (request.signal.aborted) return;
         writer.write({ type: "text-start", id: "error" });
         writer.write({
           type: "text-delta",
@@ -218,8 +207,6 @@ export async function POST(request: Request) {
         writer.write({ type: "text-end", id: "error" });
         writer.write({ type: "message-metadata", messageMetadata: { failed: true } });
         writer.write({ type: "finish" });
-      } finally {
-        request.signal.removeEventListener("abort", cancel);
       }
     },
     onError: () => "The connection was interrupted. Try again.",

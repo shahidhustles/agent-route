@@ -55,7 +55,7 @@ from preview import PreviewError, build_preview  # noqa: E402
 from agent_model import MODELS, SHORT  # noqa: E402
 from memory import Embedder, Memory, backup_online, read_jsonl, read_jsonl_tolerant, rewrite_online  # noqa: E402
 from policy import PREFERENCES  # noqa: E402
-from route import ONLINE, build_table, decide, load_tolerance, vote_agents  # noqa: E402
+from route import ONLINE, build_table, decide, format_hint, load_tolerance, vote_agents  # noqa: E402
 
 RUNS_DIR = ROOT / 'data' / 'ui-runs'
 LEDGER = ROOT / 'benchmarking' / 'results' / 'agents-ui-ledger.jsonl'
@@ -141,12 +141,13 @@ class State:
         read, truncated = routing_text(text)
         vector = self.embedder.encode([read])[0]
         with self.lock:
-            votes = vote_agents(self.mem, vector)
+            hint = None if agent else format_hint(read)
+            votes = vote_agents(self.mem, vector, text=read)
             if agent:
                 share = dict(votes).get(agent, 0.0)
                 votes = [(agent, share)] + [v for v in votes if v[0] != agent]
             table = build_table(self.mem)
-            decisions = {p: decide(table, vector, votes, p, self.tolerance[p]) for p in PREFERENCES}
+            decisions = {p: decide(table, vector, votes, p, self.tolerance[p], hint) for p in PREFERENCES}
         if agent:
             for d in decisions.values():
                 d['manual_agent'] = True
@@ -257,7 +258,7 @@ class State:
             record = {'task_id': f'ui-{run["id"]}', 'dataset': 'ui', 'run': 'ui', 'agent': run['agent'],
                       'model': run['model'], 'passed': passed, 'latency_s': result['wall_s'],
                       'input_tokens': result['input_tokens'], 'output_tokens': result['output_tokens'],
-                      'cost_usd': result['cost_usd']}
+                      'cost_usd': result.get('list_cost_usd', result['cost_usd'])}
             task = {'task_id': record['task_id'], 'dataset': 'ui', 'split': None, 'agents': None, 'text': run['text']}
             with self.lock:
                 self.mem.append_online(self.online, record, task, vector)

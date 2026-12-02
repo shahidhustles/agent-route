@@ -52,6 +52,8 @@ export type Decision = {
     model: { model: string; p_pass: number; wall_s: number; cost_usd: number } | null;
   };
   tolerance: number;
+  /** Set when the task names an output extension, so the format picked the agent instead of the kNN vote. */
+  format_hint?: Agent | null;
   /** Set when the user picked the agent, so the agent confidence is a vote share the router did not act on. */
   manual_agent?: boolean;
   estimates: Estimate[];

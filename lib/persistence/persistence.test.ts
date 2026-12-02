@@ -128,6 +128,28 @@ describe("message history", () => {
     expect(db.state.tables.messages![0]!.message).toEqual({ role: "user", parts: user.parts });
   });
 
+  test("a saved verdict replaces the stale copy the reply was saved with", async () => {
+    const db = fakeDb();
+    const adapter = createThreadListAdapter(db);
+    const { remoteId } = await adapter.initialize("t");
+    await saveMessage(db, remoteId, {
+      id: "a1",
+      parent_id: null,
+      format: "ai-sdk/v6",
+      content: { role: "assistant", metadata: { run: { id: "run-1", marked: null } } },
+    });
+    // The run row lands when the reply finishes; the verdict only when a thumb is clicked.
+    db.state.tables.runs = [
+      { id: "run-1", conversation_id: remoteId, message_id: "a1", verdict: true },
+    ];
+    const [loaded] = await loadMessages(db, remoteId);
+    expect(loaded!.content).toMatchObject({ metadata: { run: { marked: true } } });
+    // The row itself is left alone, so the run stays the only place the verdict is stored.
+    expect(db.state.tables.messages![0]!.message).toMatchObject({
+      metadata: { run: { marked: null } },
+    });
+  });
+
   test("deleting a message re-parents its children", async () => {
     const db = fakeDb();
     const adapter = createThreadListAdapter(db);

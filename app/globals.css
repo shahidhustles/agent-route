@@ -489,6 +489,32 @@
 .assistant-message [data-slot="aui_markdown-text"] {
   font-size: 15px;
 }
+.run-status {
+  display: grid;
+  gap: 2px;
+  margin: 16px 0 4px;
+  padding: 11px 14px;
+  border: 1px solid #e7c9c3;
+  border-radius: 12px;
+  background: #fdf6f4;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.run-status strong {
+  color: #9c3a2a;
+  font-weight: 600;
+}
+.run-status span {
+  color: #6b625f;
+  overflow-wrap: anywhere;
+}
+.run-status.stopped {
+  border-color: #e4ddcd;
+  background: #faf8f2;
+}
+.run-status.stopped strong {
+  color: #7b6a45;
+}
 .chat-footer {
   position: sticky;
   bottom: 0;

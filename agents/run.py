@@ -103,7 +103,7 @@ def parse_events(stdout):
         elif kind == 'tool_use':
             stats['tool_calls'] += 1
         elif kind == 'text':
-            stats['final_text'] = part.get('text', '')[-500:]
+            stats['final_text'] = part.get('text', '')
         elif kind == 'error':
             err = ev.get('error') or {}
             stats['errors'].append(f"{err.get('type', '?')}: {str(err.get('message') or err.get('data') or err)[:300]}")

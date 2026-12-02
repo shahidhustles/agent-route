@@ -49,6 +49,7 @@ of it loading the embedding model and memory; keep a process warm if latency mat
 import argparse
 import json
 import pathlib
+import re
 import subprocess
 import sys
 
@@ -78,11 +79,33 @@ def load_tolerance():
     return dict(DEFAULT_TOLERANCE)
 
 
-def vote_agents(mem, vector, task_id=None):
+def format_hint(text):
+    """An explicit output file in the prompt wins over the kNN vote, which reads 'report' as a document."""
+    match = re.search(r'\.(pptx|docx|xlsx|html|py|geojson)\b', (text or '').casefold())
+    if match is None:
+        return None
+    ext = match[1]
+    lower = (text or '').casefold()
+    if ext == 'xlsx':
+        return 'data-analysis' if re.search(r'\b(analysis|analyse|analyze|findings|answers?)\b', lower) else 'spreadsheet'
+    if ext == 'html':
+        if re.search(r'\b(map|geojson|geographic|route|latitude|longitude)\b', lower):
+            return 'map'
+        if re.search(r'\b(3d|three\.?js|scene|webgl|orbit)\b', lower):
+            return 'scene-3d'
+        return 'diagram'
+    return {'pptx': 'slides', 'docx': 'docx', 'py': 'code', 'geojson': 'map'}[ext]
+
+
+def vote_agents(mem, vector, task_id=None, text=None):
     labelled = [t for t in mem.tasks.values() if t.get('agents') and t['task_id'] != task_id]
     vecs = np.stack([mem.vectors[t['task_id']] for t in labelled])
     k = json.loads(AGENT_EVAL.read_text())['k'] if AGENT_EVAL.exists() else 10
-    return agent_vote(vector, vecs, [t['agents'] for t in labelled], k)
+    ranked = agent_vote(vector, vecs, [t['agents'] for t in labelled], k)
+    hint = format_hint(text) if text else None
+    if hint:
+        ranked = [(hint, 1.0)] + [(a, s) for a, s in ranked if a != hint]
+    return ranked
 
 
 def build_table(mem, task_id=None):
@@ -95,8 +118,10 @@ def build_table(mem, task_id=None):
     return table
 
 
-def explain(preference, agent, agents, ranked, tolerance, ref_p):
+def explain(preference, agent, agents, ranked, tolerance, ref_p, hint=None):
     a = f'{agent} (vote share {agents[0][1]:.2f}' + (f', runner-up {agents[1][0]} {agents[1][1]:.2f})' if len(agents) > 1 else ')')
+    if hint and hint == agent:
+        a += '; the task names its output file, so the format wins'
     top = ranked[0]
     name = lambda m: SHORT[m['model']]
     if preference == 'accurate':
@@ -112,7 +137,7 @@ def explain(preference, agent, agents, ranked, tolerance, ref_p):
             f'probability ({ref_p:.2f}): {rest}. Picked {name(top)}, the {target} of them at {unit}.{note}')
 
 
-def decide(table, vector, agents, preference, tolerance):
+def decide(table, vector, agents, preference, tolerance, hint=None):
     agent = agents[0][0]
     est = table.estimates(vector, agent)
     seen = {m: table.count(agent, m) for m in MODELS}
@@ -132,7 +157,8 @@ def decide(table, vector, agents, preference, tolerance):
             'runner_up': {'agent': {'agent': ru[0], 'share': round(ru[1], 4)} if ru else None,
                           'model': {k: second[k] for k in ('model', 'p_pass', 'wall_s', 'cost_usd')} if second else None},
             'tolerance': tolerance, 'estimates': rows,
-            'reasoning': explain(preference, agent, agents, rows, tolerance, est[REFERENCE].p_success)}
+            'reasoning': explain(preference, agent, agents, rows, tolerance, est[REFERENCE].p_success, hint),
+            'format_hint': hint}
 
 
 def run_command(task_id, agent, model, max_usd):
@@ -179,10 +205,11 @@ def route_task(text=None, task_id=None, preference='accurate', run=False, max_us
         text, vector = task['prompt'], mem.vectors[task_id]
     else:
         vector = (embedder or Embedder()).encode([text])[0]
-    agents = vote_agents(mem, vector, task_id)
+    hint = format_hint(text)
+    agents = vote_agents(mem, vector, task_id, text=text)
     table = build_table(mem, task_id)
     tol = load_tolerance()
-    decisions = {p: decide(table, vector, agents, p, tol[p]) for p in PREFERENCES}
+    decisions = {p: decide(table, vector, agents, p, tol[p], hint) for p in PREFERENCES}
     out = {'task': {'id': task_id, 'text': text}, **decisions[preference],
            'decisions': {p: d for p, d in decisions.items()}, 'command': None, 'run': None}
     d = decisions[preference]

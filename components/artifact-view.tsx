@@ -243,6 +243,9 @@ const OFFICE_FILE: Partial<Record<Artifact["agent"], string>> = {
 };
 const HTML_FILE: Partial<Record<Artifact["agent"], string>> = { diagram: "diagram.html", map: "map.html", "scene-3d": "scene.html" };
 
+const codeFile = (files: Record<string, string>) =>
+  Object.keys(files).find((n) => n.endsWith(".py")) ?? "solution.py";
+
 /** The real file a run produced: converted to page images in the backend (Office) or shown in a sandboxed frame (HTML). */
 function RealFile({ artifact, runId }: { artifact: Artifact; runId: string }) {
   const expected = { office: OFFICE_FILE[artifact.agent], html: HTML_FILE[artifact.agent] };
@@ -252,7 +255,7 @@ function RealFile({ artifact, runId }: { artifact: Artifact; runId: string }) {
   if (office && artifact.binary[office]) return <OfficePreview key={`${runId}${office}`} name={office} runId={runId} />;
   if (html && artifact.files[html])
     return <HtmlPreview height={artifact.agent === "map" ? "h-[520px]" : "h-[560px]"} key={runId} name={html} runId={runId} />;
-  if (artifact.agent === "code") return <CodeView content={artifact.files["solution.py"] ?? ""} />;
+  if (artifact.agent === "code") return <CodeView content={artifact.files[codeFile(artifact.files)] ?? ""} />;
   return <Bad>The agent did not write its output file, so there is nothing to preview. Raw output lists what it did write.</Bad>;
 }
 
@@ -264,7 +267,7 @@ export function ArtifactView({ artifact, docxHref, forceRaw, runId }: { artifact
   else
   switch (artifact.agent) {
     case "code":
-      body = <CodeView content={f["solution.py"] ?? ""} />;
+      body = <CodeView content={f[codeFile(f)] ?? ""} />;
       break;
     case "spreadsheet":
       body = <SpreadsheetPanel files={f} />;

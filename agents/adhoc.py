@@ -53,16 +53,18 @@ def contract_check(agent, ws):
     if agent != 'code':
         return file_contract.validate_files(agent, {}, ws)
     if agent == 'code':
-        path = ws / 'out' / 'solution.py'
-        if not path.is_file():
-            return {'passed': False, 'detail': 'missing artifact out/solution.py'}
         try:
-            ast.parse(path.read_text())
+            path = file_contract.output_path(ws, '.py', ['solution.py'])
+        except file_contract.Fail as e:
+            return {'passed': False, 'detail': str(e)}
+        text = path.read_text()
+        try:
+            ast.parse(text)
         except SyntaxError as e:
-            return {'passed': False, 'detail': f'solution.py has a syntax error: {e.msg} (line {e.lineno})'}
-        if not path.read_text().strip():
-            return {'passed': False, 'detail': 'solution.py is empty'}
-        return {'passed': True, 'detail': 'solution.py parses'}
+            return {'passed': False, 'detail': f'{path.name} has a syntax error: {e.msg} (line {e.lineno})'}
+        if not text.strip():
+            return {'passed': False, 'detail': f'{path.name} is empty'}
+        return {'passed': True, 'detail': f'{path.name} parses'}
     result = validate(agent, {}, ws)
     if result['passed']:
         result = {**result, 'detail': free_text_detail(agent, result['detail'])}
@@ -87,7 +89,7 @@ def read_artifact_files(agent, ws):
     for path in sorted(out.glob('*')) if out.is_dir() else []:
         if not path.is_file() or path.name in files or path.name in binary or not re.fullmatch(r'[\w.-]{1,80}', path.name):
             continue
-        if path.suffix == '.html':
+        if path.suffix == '.html' or path.suffix in ('.py', '.geojson', '.json', '.csv', '.jsonl', '.md', '.txt'):
             files[path.name] = path.read_bytes()[:TEXT_LIMIT].decode('utf-8', errors='replace')
         elif path.suffix in ('.pptx', '.docx', '.xlsx'):
             binary[path.name] = path.stat().st_size
@@ -181,11 +183,12 @@ def run_adhoc(run_dir, text, agent, model, proxy, emit, csv=None, timeout_s=900)
     stdout = ''.join(lines)
     (run_dir / 'events.jsonl').write_text(stdout)
     stderr = stderr_path.read_text()[-2000:] if stderr_path.exists() else ''
-    usage = proxy.take(token) or {'usd': 0.0, 'requests': 0, 'prompt_tokens': 0, 'cached_tokens': 0,
+    usage = proxy.take(token) or {'usd': 0.0, 'list_usd': 0.0, 'requests': 0, 'prompt_tokens': 0, 'cached_tokens': 0,
                                   'completion_tokens': 0, 'usage_missing': 0}
     stats = parse_events(stdout)
     err_text = ' '.join(stats['errors']) + ' ' + stderr
-    base = {'wall_s': round(wall, 2), 'cost_usd': round(usage['usd'], 6), 'proxy_requests': usage['requests'],
+    base = {'wall_s': round(wall, 2), 'cost_usd': round(usage['usd'], 6),
+            'list_cost_usd': round(usage.get('list_usd', usage['usd']), 6), 'proxy_requests': usage['requests'],
             'input_tokens': stats['input_tokens'] + stats['cache_read_tokens'], 'output_tokens': stats['output_tokens'],
             'tool_calls': stats['tool_calls'], 'final_text': stats['final_text'], 'errors': stats['errors'][:5]}
     if proxy.stopped or any(m in err_text for m in STOP_MARKERS):

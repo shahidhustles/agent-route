@@ -14,6 +14,7 @@ import run  # noqa: E402
 
 MODEL = 'deepseek/deepseek-v4.1-flash'
 SEEN = []
+BODIES = []
 
 
 class Upstream(http.server.BaseHTTPRequestHandler):
@@ -22,12 +23,24 @@ class Upstream(http.server.BaseHTTPRequestHandler):
 
     def do_POST(self):
         SEEN.append(self.headers.get('Authorization'))
-        self.rfile.read(int(self.headers['Content-Length']))
+        payload = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
+        BODIES.append(payload)
         usage = {'prompt_tokens': 1000, 'completion_tokens': 100, 'prompt_tokens_details': {'cached_tokens': 400}}
-        body = ('data: ' + json.dumps({'choices': [{'delta': {'content': 'hi'}}]}) + '\n\n'
-                'data: ' + json.dumps({'choices': [], 'usage': usage}) + '\n\ndata: [DONE]\n\n').encode()
+        if payload.get('stream'):
+            body = ('data: ' + json.dumps({'choices': [{'delta': {'content': 'hi'}}]}) + '\n\n'
+                    'data: ' + json.dumps({'choices': [], 'usage': usage}) + '\n\ndata: [DONE]\n\n').encode()
+            content_type = 'text/event-stream'
+        else:
+            body = json.dumps({
+                'choices': [{'message': {'role': 'assistant', 'content': [
+                    {'type': 'thinking', 'thinking': [{'type': 'text', 'text': 'hm'}]},
+                    {'type': 'text', 'text': 'OK'},
+                ]}}],
+                'usage': usage,
+            }).encode()
+            content_type = 'application/json'
         self.send_response(200)
-        self.send_header('Content-Type', 'text/event-stream')
+        self.send_header('Content-Type', content_type)
         self.send_header('Content-Length', str(len(body)))
         self.end_headers()
         self.wfile.write(body)
@@ -42,6 +55,8 @@ def post(proxy, token, max_tokens=100):
 
 class ProxyTest(unittest.TestCase):
     def setUp(self):
+        SEEN.clear()
+        BODIES.clear()
         self.upstream = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Upstream)
         threading.Thread(target=self.upstream.serve_forever, daemon=True).start()
         self.dir = tempfile.TemporaryDirectory()
@@ -50,10 +65,12 @@ class ProxyTest(unittest.TestCase):
         self.upstream.shutdown()
         self.dir.cleanup()
 
-    def proxy(self, cap):
-        return cmdproxy.Proxy('REAL-KEY', cap, pathlib.Path(self.dir.name) / 'ledger.jsonl',
-                              prices={MODEL: (0.15, 0.60)}, bind='127.0.0.1',
-                              base_url=f'http://127.0.0.1:{self.upstream.server_address[1]}', cached_rate=0.25)
+    def proxy(self, cap, **overrides):
+        options = dict(prices={MODEL: (0.15, 0.60)}, bind='127.0.0.1',
+                       base_url=f'http://127.0.0.1:{self.upstream.server_address[1]}', cached_rate=0.25,
+                       model_map={}, reasoning={}, billing={}, levels={})
+        options.update(overrides)
+        return cmdproxy.Proxy('REAL-KEY', cap, pathlib.Path(self.dir.name) / 'ledger.jsonl', **options)
 
     def test_counts_cost_with_cached_rate_and_swaps_the_key(self):
         proxy = self.proxy(1.0)
@@ -63,8 +80,38 @@ class ProxyTest(unittest.TestCase):
         usage = proxy.take(token)
         # 600 fresh x 0.15 + 400 cached x 0.15 x 0.25 + 100 out x 0.60, per million
         self.assertAlmostEqual(usage['usd'], (600 * 0.15 + 400 * 0.15 * 0.25 + 100 * 0.60) / 1e6)
+        self.assertAlmostEqual(usage['list_usd'], usage['usd'])
         self.assertEqual(usage['cached_tokens'], 400)
         proxy.close()
+
+    def test_translates_model_and_cleans_the_request(self):
+        proxy = self.proxy(1.0, model_map={MODEL: 'wire-model'}, reasoning={MODEL: 'medium'},
+                           billing={MODEL: [0.30, 0.007, 1.20]}, levels={'wire-model': ['low', 'high']})
+        self.addCleanup(proxy.close)
+        body = json.dumps({
+            'model': MODEL, 'stream': False, 'max_tokens': 100,
+            'messages': [
+                {'role': 'assistant', 'content': 'hi', 'reasoning_content': 'because'},
+                {'role': 'user', 'content': 'go', 'name': 'n'},
+            ],
+            'seed': 7, 'user': 'u', 'verbosity': 'low',
+        }).encode()
+        request = urllib.request.Request(
+            proxy.url + '/chat/completions', data=body,
+            headers={'Authorization': f'Bearer {proxy.new_token()}', 'Content-Type': 'application/json'})
+        with urllib.request.urlopen(request) as response:
+            self.assertEqual(json.loads(response.read())['choices'][0]['message']['content'], 'OK')
+        sent = BODIES[-1]
+        self.assertEqual(sent['model'], 'wire-model')
+        self.assertEqual(sent['reasoning_effort'], 'high')
+        self.assertEqual(sent['random_seed'], 7)
+        for key in ('seed', 'user', 'verbosity'):
+            self.assertNotIn(key, sent)
+        self.assertEqual(sent['messages'][0], {'role': 'assistant', 'content': 'hi'})
+        self.assertEqual(sent['messages'][1], {'role': 'user', 'content': 'go'})
+        usage = proxy.take(list(proxy.tokens)[0])
+        self.assertAlmostEqual(usage['usd'], (600 * 0.30 + 400 * 0.007 + 100 * 1.20) / 1e6)
+        self.assertAlmostEqual(usage['list_usd'], (600 * 0.15 + 400 * 0.15 * 0.25 + 100 * 0.60) / 1e6)
 
     def test_take_waits_for_inflight_stream_usage_after_cancellation(self):
         proxy = self.proxy(1.0)

@@ -17,6 +17,7 @@ const decision = z.object({
     model: z.object({ model: z.string() }).passthrough().nullable(),
   }),
   estimates: z.array(estimate),
+  format_hint: z.enum(AGENTS).nullable().optional(),
 });
 const artifact = z.object({
   agent: z.enum(AGENTS),
@@ -40,7 +41,19 @@ export const chatMeta = z.object({
       status: z.string(),
       artifact: artifact.nullable(),
       result: z
-        .object({ cost_usd: z.number(), wall_s: z.number(), appended: z.boolean().optional() })
+        .object({
+          cost_usd: z.number(),
+          wall_s: z.number(),
+          appended: z.boolean().optional(),
+          detail: z.string().optional(),
+          status: z.string().optional(),
+          final_text: z.string().optional(),
+          contract: z
+            .object({ passed: z.boolean(), detail: z.string() })
+            .passthrough()
+            .nullable()
+            .optional(),
+        })
         .passthrough()
         .nullable(),
     })

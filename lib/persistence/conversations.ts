@@ -27,13 +27,37 @@ export async function loadMessages(db: Db, conversationId: string): Promise<Stor
     .order("created_at", { ascending: true })
     .order("id", { ascending: true });
   check("Loading messages", error);
+  const verdicts = await runVerdicts(db, conversationId);
   return (data ?? []).map((row) => ({
     id: row.id,
     parent_id: row.parent_id,
     format: row.format,
-    content: row.message,
+    content: withVerdict(row.message, verdicts.get(row.id as string)),
   }));
 }
+
+/**
+ * The verdict lives on the run, and the reply's own copy of its run is written before anyone clicks a thumb, so a
+ * reload would show no vote on a run that has one. Read the verdicts back for this chat.
+ */
+async function runVerdicts(db: Db, conversationId: string) {
+  const { data, error } = await db
+    .from("runs")
+    .select("message_id, verdict")
+    .eq("conversation_id", conversationId);
+  check("Reading run verdicts", error);
+  const marked = new Map<string, boolean>();
+  for (const row of data ?? [])
+    if (row.message_id && row.verdict !== null) marked.set(row.message_id as string, row.verdict);
+  return marked;
+}
+
+/** Puts the run's verdict into the copy of the run the reply carries, when that copy predates the verdict. */
+const withVerdict = (content: Record<string, unknown>, verdict: boolean | undefined) => {
+  const metadata = content?.metadata as { run?: { marked?: boolean | null } } | undefined;
+  if (verdict === undefined || !metadata?.run) return content;
+  return { ...content, metadata: { ...metadata, run: { ...metadata.run, marked: verdict } } };
+};
 
 export async function saveMessage(db: Db, conversationId: string, message: StoredMessage) {
   const { error } = await db.from("messages").upsert(

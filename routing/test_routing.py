@@ -12,6 +12,7 @@ import memory  # noqa: E402
 from agents_eval import accuracy, split_tasks  # noqa: E402
 from policy import OutcomeTable, Params, agent_vote, choose_model, utility  # noqa: E402
 from replay import Dataset, run_stream  # noqa: E402
+from route import format_hint  # noqa: E402
 
 
 def unit(*xs):
@@ -34,6 +35,18 @@ class AgentVoteTest(unittest.TestCase):
         vecs = np.stack([unit(1, 0), unit(0, 1)])
         ranked = agent_vote(unit(1, 0), vecs, [['code'], ['map']], k=1, exclude={0})
         self.assertEqual(ranked[0][0], 'map')
+
+
+class FormatHintTest(unittest.TestCase):
+    def test_explicit_extension_picks_the_agent(self):
+        self.assertEqual(format_hint('Make a one-page HTML report with a chart, save as out/report.html'), 'diagram')
+        self.assertEqual(format_hint('Build a planets workbook, save as out/planets.xlsx'), 'spreadsheet')
+        self.assertEqual(format_hint('Analyse the data and save out/findings.xlsx'), 'data-analysis')
+        self.assertEqual(format_hint('Write a solution and save out/main.py'), 'code')
+        self.assertEqual(format_hint('Draw a map and save out/atlas.geojson'), 'map')
+        self.assertEqual(format_hint('Build a 3D scene, save out/orbit.html'), 'scene-3d')
+        self.assertEqual(format_hint('A deck about tides, save out/talk.pptx'), 'slides')
+        self.assertIsNone(format_hint('Summarise this note'))
 
 
 class EstimateTest(unittest.TestCase):

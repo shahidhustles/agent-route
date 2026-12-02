@@ -55,6 +55,10 @@ class Slides(Workspace):
     def test_missing_deck_fails(self):
         self.assertIn('missing artifact', self.check('slides')['detail'])
 
+    def test_another_name_is_accepted(self):
+        make_zip(self.ws / 'out/talk.pptx', {'ppt/slides/slide1.xml': slide('Quarterly results and why churn fell after the onboarding redesign for annual plans in every region')})
+        self.assertTrue(self.check('slides')['passed'])
+
     def test_keywords_must_appear(self):
         make_zip(self.ws / 'out/deck.pptx', {'ppt/slides/slide1.xml': slide('Churn fell after the onboarding redesign shipped in March and annual plans renewed at a higher rate')})
         self.assertTrue(self.check('slides', {'keywords': ['churn']})['passed'])
@@ -80,6 +84,11 @@ class Docx(Workspace):
         make_zip(self.ws / 'out/document.docx', {'word/document.xml': f'<w:document>{para}<w:tbl><w:tblPr><w:tblW w:type="dxa" w:w="12060"/></w:tblPr></w:tbl>{page}</w:document>'})
         self.assertIn('runs off the page', self.check('docx')['detail'])
         make_zip(self.ws / 'out/document.docx', {'word/document.xml': f'<w:document>{para}<w:tbl><w:tblPr><w:tblW w:type="dxa" w:w="9026"/></w:tblPr></w:tbl>{page}</w:document>'})
+        self.assertTrue(self.check('docx')['passed'])
+
+    def test_another_name_is_accepted(self):
+        body = '<w:document><w:body>' + ''.join(f'<w:p><w:r><w:t>word{i} filler words here</w:t></w:r></w:p>' for i in range(20)) + '</w:body></w:document>'
+        make_zip(self.ws / 'out/proposal.docx', {'word/document.xml': body})
         self.assertTrue(self.check('docx')['passed'])
 
 
@@ -111,6 +120,10 @@ class Workbook(Workspace):
         self.book('analysis.xlsx', self.ROWS, charts=1)
         self.assertTrue(self.check('data-analysis')['passed'])
 
+    def test_another_name_is_accepted(self):
+        self.book('planets.xlsx', self.ROWS)
+        self.assertTrue(self.check('spreadsheet')['passed'])
+
 
 class Html(Workspace):
     def write(self, name, text):
@@ -127,7 +140,7 @@ class Html(Workspace):
 
     def test_map_needs_geojson_and_svg(self):
         self.write('map.html', self.SVG)
-        self.assertIn('map.geojson', self.check('map')['detail'])
+        self.assertIn('.geojson', self.check('map')['detail'])
         self.write('map.geojson', json.dumps({'type': 'FeatureCollection', 'features': [
             {'type': 'Feature', 'properties': {}, 'geometry': {'type': 'Point', 'coordinates': [2.35, 48.85]}}]}))
         self.assertTrue(self.check('map')['passed'])
@@ -137,6 +150,20 @@ class Html(Workspace):
         self.assertTrue(self.check('scene-3d')['passed'])
         self.write('scene.html', '<script src="three.js"></script>THREE')
         self.assertFalse(self.check('scene-3d')['passed'])
+
+    def test_other_html_name_is_accepted(self):
+        self.write('report.html', self.SVG)
+        self.assertTrue(self.check('diagram')['passed'])
+
+    def test_other_map_names_are_accepted(self):
+        self.write('atlas.html', self.SVG)
+        self.write('atlas.geojson', json.dumps({'type': 'FeatureCollection', 'features': [
+            {'type': 'Feature', 'properties': {}, 'geometry': {'type': 'Point', 'coordinates': [2.35, 48.85]}}]}))
+        self.assertTrue(self.check('map')['passed'])
+
+    def test_other_scene_name_is_accepted(self):
+        self.write('orbit.html', '<script>THREE WebGLRenderer OrbitControls</script>' + ' pad' * 40_000)
+        self.assertTrue(self.check('scene-3d')['passed'])
 
 
 class Docker(unittest.TestCase):

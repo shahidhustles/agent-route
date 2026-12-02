@@ -41,6 +41,7 @@ class ContractCheck(unittest.TestCase):
 
     def test_code_needs_a_parsing_file(self):
         self.assertTrue(adhoc.contract_check('code', self.workspace({'out/solution.py': 'print(1)\n'}))['passed'])
+        self.assertTrue(adhoc.contract_check('code', self.workspace({'out/main.py': 'print(1)\n'}))['passed'])
         bad = adhoc.contract_check('code', self.workspace({'out/solution.py': 'def (:\n'}))
         self.assertFalse(bad['passed'])
         self.assertIn('syntax error', bad['detail'])
@@ -73,6 +74,12 @@ class ContractCheck(unittest.TestCase):
         art = adhoc.read_artifact('slides', ws)
         self.assertEqual(art['files'], {'slides.json': '[]'})
         self.assertEqual(art['binary'], {})
+
+    def test_read_artifact_files_keeps_extra_real_files(self):
+        ws = self.workspace({'out/report.html': '<html></html>', 'out/main.py': 'print(1)\n'})
+        art = adhoc.read_artifact_files('diagram', ws)
+        self.assertIn('report.html', art['files'])
+        self.assertIn('main.py', art['files'])
 
 
 if __name__ == '__main__':

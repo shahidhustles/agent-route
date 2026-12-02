@@ -477,6 +477,16 @@ function UserMessage() {
     </MessagePrimitive.Root>
   );
 }
+function RunStatus({ status, detail }: { status: string; detail?: string }) {
+  if (status === "passed" || status === "running") return null;
+  const label = status === "failed" ? "Contract failed" : status === "stopped" ? "Stopped" : "Run error";
+  return (
+    <div className={`run-status ${status}`} role="status">
+      <strong>{label}</strong>
+      <span>{detail || "The agent did not finish."}</span>
+    </div>
+  );
+}
 function AssistantMessage() {
   const raw = useAuiState((s) => s.message.metadata.custom);
   const result = chatMeta.safeParse(raw);
@@ -485,18 +495,47 @@ function AssistantMessage() {
   const content = useAuiState((s) => s.message.content);
   const { openArtifact } = useChat();
   const opened = useRef<string | null>(null);
+  // A tab that closed mid-run leaves the message with a runId but no final run metadata. Ask the backend
+  // for the run until it finishes, so the reply and artifact come back without rerunning the agent.
+  const [recovered, setRecovered] = useState<Run | null>(null);
+  const runId = meta.runId;
+  const knownStatus = meta.run?.status;
   useEffect(() => {
-    if (meta.run?.artifact && opened.current !== meta.run.id) {
-      opened.current = meta.run.id;
+    if (!runId || (knownStatus && knownStatus !== "running")) return;
+    let stopped = false;
+    let timer: ReturnType<typeof setTimeout>;
+    const poll = async () => {
+      try {
+        const state = await api<Run>(`runs/${encodeURIComponent(runId)}`);
+        if (stopped) return;
+        setRecovered(state);
+        if (state.status !== "running") return;
+      } catch {
+        // The backend may be restarting; try again.
+      }
+      if (!stopped) timer = setTimeout(poll, 3000);
+    };
+    void poll();
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+    };
+  }, [runId, knownStatus]);
+  const run = recovered ?? meta.run;
+  const effectiveMeta: ChatMeta = run ? { ...meta, run } : meta;
+  useEffect(() => {
+    if (run?.artifact && opened.current !== run.id) {
+      opened.current = run.id;
       openArtifact({
-        artifact: meta.run.artifact,
-        title: AGENT_LABEL[meta.run.agent],
-        docxHref: `/api/py/runs/${meta.run.id}/docx`,
-        runId: meta.run.id,
+        artifact: run.artifact,
+        title: AGENT_LABEL[run.agent],
+        docxHref: `/api/py/runs/${run.id}/docx`,
+        runId: run.id,
       });
     }
-  }, [meta.run, openArtifact]);
+  }, [run, openArtifact]);
   const tools = content.filter((p) => p.type === "tool-call");
+  const artifact = run?.artifact;
   return (
     <MessagePrimitive.Root className={`assistant-message ${meta.failed ? "message-error" : ""}`}>
       {running && content.length === 0 && (
@@ -520,24 +559,27 @@ function AssistantMessage() {
           return null;
         }}
       </MessagePrimitive.GroupedParts>
-      {meta.run?.artifact && (
+      {artifact && run && (
         <button
           className="artifact-card-button"
-          aria-label={`Open ${AGENT_LABEL[meta.run.agent]} artifact`}
+          aria-label={`Open ${AGENT_LABEL[run.agent]} artifact`}
           onClick={() => {
-            if (meta.run?.artifact)
-              openArtifact({
-                artifact: meta.run.artifact,
-                title: AGENT_LABEL[meta.run.agent],
-                docxHref: `/api/py/runs/${meta.run.id}/docx`,
-                runId: meta.run.id,
-              });
+            openArtifact({
+              artifact,
+              title: AGENT_LABEL[run.agent],
+              docxHref: `/api/py/runs/${run.id}/docx`,
+              runId: run.id,
+            });
           }}
         >
-          <ArtifactCard title={AGENT_LABEL[meta.run.agent]} meta="Click to open preview" />
+          <ArtifactCard
+            title={AGENT_LABEL[run.agent]}
+            meta={run.status === "failed" ? "Contract failed · click to open" : "Click to open preview"}
+          />
         </button>
       )}
-      {!running && <ReplyActions meta={meta} />}
+      {run && <RunStatus status={run.status} detail={run.result?.detail} />}
+      {!running && <ReplyActions meta={effectiveMeta} />}
       <AuiIf condition={(s) => s.message.status?.type === "incomplete"}>
         <p className="text-sm text-muted-foreground mt-3">
           Response stopped. You can send another message or retry.

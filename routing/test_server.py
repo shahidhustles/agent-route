@@ -192,7 +192,8 @@ class StreamingAnswer(unittest.TestCase):
         state = server.State.__new__(server.State)
         state.proxy = cmdproxy.Proxy('test', .25, pathlib.Path(tmp.name) / 'ledger',
             prices={server.DEFAULT_MODEL: (.15, .6)}, bind='127.0.0.1',
-            base_url=f'http://127.0.0.1:{provider.server_port}')
+            base_url=f'http://127.0.0.1:{provider.server_port}',
+            model_map={}, reasoning={}, billing={}, levels={})
         self.addCleanup(state.proxy.close)
         history = [{'role': 'user', 'content': 'Remember 7'}, {'role': 'assistant', 'content': 'OK'},
                    {'role': 'user', 'content': 'What number?'}]

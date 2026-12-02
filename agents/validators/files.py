@@ -36,6 +36,19 @@ def need(cond, detail):
         raise Fail(detail)
 
 
+def output_path(ws, suffix, preferred=()):
+    """The real output file, whatever the agent named it. Prefer the standard name when it exists."""
+    out = ws / 'out'
+    for name in preferred:
+        path = out / name
+        if path.is_file():
+            return path
+    matches = sorted(p for p in out.iterdir()
+                     if p.is_file() and p.suffix.lower() == suffix) if out.is_dir() else []
+    need(matches, f'missing artifact out/*{suffix}')
+    return matches[0]
+
+
 def open_zip(path, name):
     need(path.is_file(), f'missing artifact out/{path.name}')
     try:
@@ -73,7 +86,7 @@ def check_text(text, check):
 
 
 def validate_slides(check, ws):
-    path = ws / 'out' / 'deck.pptx'
+    path = output_path(ws, '.pptx', ['deck.pptx'])
     z = open_zip(path, 'PowerPoint')
     slides = sorted((n for n in z.namelist() if re.fullmatch(r'ppt/slides/slide\d+\.xml', n)),
                     key=lambda n: int(re.search(r'(\d+)', n)[1]))
@@ -97,7 +110,7 @@ def validate_slides(check, ws):
 
 
 def validate_docx(check, ws):
-    path = ws / 'out' / 'document.docx'
+    path = output_path(ws, '.docx', ['document.docx'])
     z = open_zip(path, 'Word')
     xml = xml_text(z, 'word/document.xml')
     paras = re.findall(r'<w:p[ >].*?</w:p>', xml, re.S)
@@ -121,8 +134,8 @@ def validate_docx(check, ws):
     return f'opens: {words} words, {headings} headings, {tables} tables'
 
 
-def validate_workbook(check, ws, name, need_chart=False, need_sheet=None):
-    path = ws / 'out' / name
+def validate_workbook(check, ws, name=None, need_chart=False, need_sheet=None):
+    path = output_path(ws, '.xlsx', [name] if name else [])
     z = open_zip(path, 'Excel')
     book = xml_text(z, 'xl/workbook.xml')
     sheets = [re.sub('&amp;', '&', s) for s in re.findall(r'<sheet [^>]*name="([^"]+)"', book)]
@@ -153,48 +166,46 @@ def validate_workbook(check, ws, name, need_chart=False, need_sheet=None):
 EXTERNAL = re.compile(r'''(?:src|href)\s*=\s*["']\s*(?:https?:)?//|@import\s+(?:url\()?["']?\s*https?:|url\(\s*["']?https?:''', re.I)
 
 
-def read_html(ws, name):
-    path = ws / 'out' / name
-    need(path.is_file(), f'missing artifact out/{name}')
+def read_html(ws, preferred=()):
+    path = output_path(ws, '.html', preferred)
     html = path.read_text(errors='replace')
-    need(len(html) > 400, f'{name} is nearly empty')
-    need(not EXTERNAL.search(html), f'{name} loads something from the network; it must be self-contained')
-    return html
+    need(len(html) > 400, f'{path.name} is nearly empty')
+    need(not EXTERNAL.search(html), f'{path.name} loads something from the network; it must be self-contained')
+    return html, path.name
 
 
 def validate_diagram(check, ws):
-    html = read_html(ws, 'diagram.html')
+    html, name = read_html(ws, ['diagram.html'])
     shapes = len(re.findall(r'<(?:rect|circle|ellipse|polygon|path|line|polyline)\b', html))
     labels = len(re.findall(r'<text\b', html))
-    need('<svg' in html and shapes >= 3, 'diagram.html has no drawn SVG shapes')
-    need(labels >= 2, 'diagram.html has no text labels')
+    need('<svg' in html and shapes >= 3, f'{name} has no drawn SVG shapes')
+    need(labels >= 2, f'{name} has no text labels')
     check_text(re.sub(r'<[^>]+>', ' ', html), check)
-    return f'opens: inline SVG with {shapes} shapes and {labels} labels, no network references'
+    return f'opens: {name} with inline SVG, {shapes} shapes and {labels} labels, no network references'
 
 
 def validate_map(check, ws):
-    html = read_html(ws, 'map.html')
-    gj = ws / 'out' / 'map.geojson'
-    need(gj.is_file(), 'missing artifact out/map.geojson')
+    html, name = read_html(ws, ['map.html'])
+    gj = output_path(ws, '.geojson', ['map.geojson'])
     try:
         data = json.loads(gj.read_text())
     except ValueError as e:
-        raise Fail(f'map.geojson is not valid JSON: {str(e)[:100]}')
+        raise Fail(f'{gj.name} is not valid JSON: {str(e)[:100]}')
     feats = data.get('features') if isinstance(data, dict) else None
-    need(data.get('type') == 'FeatureCollection' and feats, 'map.geojson is not a non-empty FeatureCollection')
-    need(all(isinstance(f, dict) and f.get('geometry') for f in feats), 'a feature in map.geojson has no geometry')
-    need('<svg' in html, 'map.html has no inline SVG')
+    need(data.get('type') == 'FeatureCollection' and feats, f'{gj.name} is not a non-empty FeatureCollection')
+    need(all(isinstance(f, dict) and f.get('geometry') for f in feats), f'a feature in {gj.name} has no geometry')
+    need('<svg' in html, f'{name} has no inline SVG')
     check_text(re.sub(r'<[^>]+>', ' ', html), check)
-    return f'opens: {len(feats)} features in GeoJSON, map.html draws inline SVG, no network references'
+    return f'opens: {len(feats)} features in {gj.name}, {name} draws inline SVG, no network references'
 
 
 def validate_scene(check, ws):
-    html = read_html(ws, 'scene.html')
-    need('THREE' in html and re.search(r'WebGLRenderer', html), 'scene.html does not create a three.js renderer')
-    need(len(html) > 100_000, 'three.js is not inlined into scene.html')
-    need('OrbitControls' in html, 'scene.html has no orbit controls')
+    html, name = read_html(ws, ['scene.html'])
+    need('THREE' in html and re.search(r'WebGLRenderer', html), f'{name} does not create a three.js renderer')
+    need(len(html) > 100_000, f'three.js is not inlined into {name}')
+    need('OrbitControls' in html, f'{name} has no orbit controls')
     check_text(re.sub(r'<[^>]+>', ' ', re.sub(r'<script.*?</script>', ' ', html, flags=re.S)), check)
-    return f'opens: three.js inlined ({len(html) // 1024} KB), renderer and orbit controls present, no network references'
+    return f'opens: {name} with three.js inlined ({len(html) // 1024} KB), renderer and orbit controls present, no network references'
 
 
 def validate_files(agent, check, ws):

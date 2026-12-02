@@ -12,8 +12,7 @@ import { copyText } from "@/lib/notify";
 
 import { ArtifactView, ArtifactSkeleton } from "./artifact-view";
 
-/** `agents/run.py` keeps the last 500 characters of the agent's final message. */
-const NOTE_LIMIT = 500;
+/** `agents/run.py` keeps the agent's full final message. */
 
 export function ResultView({
   run,
@@ -92,10 +91,7 @@ export function ResultView({
       ) : null}
 
       {r.final_text ? (
-        <p className="text-[14px] text-ash">
-          Agent note: {r.final_text.length >= NOTE_LIMIT ? `\u2026${r.final_text}` : r.final_text}
-          {r.final_text.length >= NOTE_LIMIT ? <span> (cut: only the last {NOTE_LIMIT} characters are kept)</span> : null}
-        </p>
+        <p className="text-[14px] text-ash">Agent note: {r.final_text}</p>
       ) : null}
 
       {r.appended ? (
