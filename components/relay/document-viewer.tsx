@@ -6,12 +6,17 @@ export type DocumentContent = {
   paragraphs: readonly string[];
   quote: string;
   figure: string;
+  notes: {
+    label: string;
+    items: readonly string[];
+    closing: string;
+  };
   footer: { left: string; right: string };
 };
 
 /**
  * The paper stage for a document: one 6px page with real margins, a serif title, sans body, one
- * pull quote, a figure placeholder, and a running footer.
+ * pull quote, a figure, a field-notes section, and a running footer pinned to the page.
  */
 export function DocumentViewer({ doc = DOC }: { doc?: DocumentContent }) {
   return (
@@ -35,6 +40,16 @@ export function DocumentViewer({ doc = DOC }: { doc?: DocumentContent }) {
             </div>
             <figcaption>{doc.figure}</figcaption>
           </figure>
+
+          <section className="rs-doc-notes">
+            <p className="rs-doc-notes-label">{doc.notes.label}</p>
+            <ul>
+              {doc.notes.items.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ul>
+            <p className="rs-doc-closing">{doc.notes.closing}</p>
+          </section>
         </div>
 
         <footer className="rs-doc-footer">

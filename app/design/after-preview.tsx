@@ -11,8 +11,9 @@ import { StudioShell } from "@/components/relay/studio-shell";
 import { StudioSidebar } from "@/components/relay/studio-sidebar";
 import { StudioThread } from "@/components/relay/studio-thread";
 import {
+  ACTIVE_CHAT,
   ARTIFACT_TITLE,
-  ASSISTANT_MESSAGE,
+  CONVERSATIONS,
   DECK,
   DECK_FILES,
   DECK_SOURCE,
@@ -21,21 +22,19 @@ import {
   DOC_SOURCE,
   FILE_META,
   FILE_META_PARTS,
+  FOLLOW_UPS,
   RUN_META,
+  SIDEBAR_CHATS,
   SHEET,
   SHEET_FILES,
   SHEET_SOURCE,
   SLIDE_COUNT,
-  SLIDE_FOLLOW_UPS,
-  USER_MESSAGE,
 } from "@/components/relay/mock-data";
-
-import type { PreviewPage } from "./preview-page";
+import type { PreviewPage } from "@/lib/preview-page";
 
 type PageArtifact = {
   window: ReactNode;
   card: { title: string; meta: string; thumb: ArtifactThumb };
-  followUps?: readonly string[];
 };
 
 function artifactFor(page: PreviewPage): PageArtifact {
@@ -125,22 +124,28 @@ function artifactFor(page: PreviewPage): PageArtifact {
       meta: FILE_META,
       thumb: { kind: "slide", artwork: DECK[0].artwork, number: "01" },
     },
-    followUps: SLIDE_FOLLOW_UPS,
   };
 }
 
 /**
- * The redesigned pages: one shell, one chat, and the artifact window. Only the stage changes, and
- * only the artifact card follows it.
+ * The redesigned pages: one shell, one chat, and the artifact window. Each page asks for the
+ * artifact it shows, so the chat, the sidebar, and the window all agree.
  */
 export function AfterPreview({ page }: { page: PreviewPage }) {
   const artifact = artifactFor(page);
+  const conversation = CONVERSATIONS[page];
 
   return (
-    <StudioShell sidebar={<StudioSidebar />}>
+    <StudioShell
+      sidebar={<StudioSidebar activeChatId={ACTIVE_CHAT[page]} chats={SIDEBAR_CHATS[page]} />}
+    >
       <StudioThread artifact={artifact.window} composer={<StudioComposer />}>
-        <StudioUserMessage text={USER_MESSAGE} />
-        <StudioAssistantMessage followUps={artifact.followUps} text={ASSISTANT_MESSAGE}>
+        <StudioUserMessage text={conversation.user} />
+        <StudioAssistantMessage
+          followUps={FOLLOW_UPS[page]}
+          steps={conversation.steps}
+          text={conversation.assistant}
+        >
           <ArtifactPreviewCard
             meta={artifact.card.meta}
             thumb={artifact.card.thumb}

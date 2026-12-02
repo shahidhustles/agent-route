@@ -1,7 +1,7 @@
 import { BeforePreview } from "@/components/relay/before-preview";
 
 import { AfterPreview } from "./after-preview";
-import { isPreviewPage } from "./preview-page";
+import { isPreviewPage } from "@/lib/preview-page";
 
 type DesignSearchParams = Promise<{ page?: string; variant?: string }>;
 

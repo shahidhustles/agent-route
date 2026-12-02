@@ -1,3 +1,5 @@
+import type { PreviewPage } from "@/lib/preview-page";
+
 /**
  * Mock content for the design preview. The preview route and both variants read from here, so the
  * before and after screens compare the same deck, the same chat, and the same metadata.
@@ -101,24 +103,75 @@ export const RUN_META = {
   wall: "14.2 s",
 } as const;
 
-export const USER_MESSAGE =
-  "Make me a deck about the relationship between water, light, and the human form. Minimal, cinematic, 8 slides.";
-
-export const ASSISTANT_MESSAGE =
-  "I'll build a minimal 8-slide deck with a strong title, image-led sections, and a short closing. Starting with the outline.";
-
 export const STEPS: readonly StudioStep[] = [
   { id: "route", label: "Route", text: "Routed to Slides · GLM 5.3 Flash" },
   { id: "write", label: "Write", text: "Wrote 8 slides" },
   { id: "export", label: "Export", text: "Exported deck.pptx" },
 ];
 
-export const SIDEBAR_CHATS: readonly StudioChat[] = [
+export type StudioConversation = {
+  user: string;
+  assistant: string;
+  steps: readonly StudioStep[];
+};
+
+/** Each page asks for the artifact it shows, so the chat and the window agree. */
+export const CONVERSATIONS: Record<PreviewPage, StudioConversation> = {
+  slides: {
+    user: "Make me a deck about the relationship between water, light, and the human form. Minimal, cinematic, 8 slides.",
+    assistant:
+      "I'll build a minimal 8-slide deck with a strong title, image-led sections, and a short closing. Starting with the outline.",
+    steps: STEPS,
+  },
+  docx: {
+    user: "Write a short field guide page about tidal pools. Calm, observational, one figure.",
+    assistant:
+      "I'll write a six-page field guide with a title page, a short intro, one figure, and a pull quote. Starting with page one.",
+    steps: [
+      { id: "route", label: "Route", text: "Routed to Document · GLM 5.3 Flash" },
+      { id: "write", label: "Write", text: "Wrote 6 pages" },
+      { id: "export", label: "Export", text: "Exported document.docx" },
+    ],
+  },
+  sheet: {
+    user: "Review the Q3 budget and flag the biggest variances.",
+    assistant:
+      "I'll compare budget to actuals, total the variances, and summarize the three largest gaps. Starting with the sheet.",
+    steps: [
+      { id: "route", label: "Route", text: "Routed to Spreadsheet · GLM 5.3 Flash" },
+      { id: "read", label: "Read", text: "Read 7 categories" },
+      { id: "export", label: "Export", text: "Exported workbook.xlsx" },
+    ],
+  },
+};
+
+export const FOLLOW_UPS: Record<PreviewPage, readonly string[]> = {
+  slides: ["Add speaker notes", "Make the tone warmer", "Export as PDF"],
+  docx: ["Tighten the intro", "Add a second figure", "Export as PDF"],
+  sheet: ["Show the variance chart", "Add a note column", "Export as CSV"],
+};
+
+const BASE_CHATS: readonly StudioChat[] = [
   { id: "water", title: "Water and light deck", time: "2m" },
   { id: "budget", title: "Q3 budget analysis", time: "1h" },
   { id: "lisbon", title: "Lisbon map", time: "3h" },
   { id: "immune", title: "Immune system report", time: "1d" },
 ];
+
+const TIDAL_CHAT: StudioChat = { id: "tidal", title: "Tidal Pools field guide", time: "1d" };
+
+/** The document page has its own saved chat, so the sidebar shows what is open. */
+export const SIDEBAR_CHATS: Record<PreviewPage, readonly StudioChat[]> = {
+  slides: BASE_CHATS,
+  docx: [...BASE_CHATS.slice(0, 3), TIDAL_CHAT],
+  sheet: BASE_CHATS,
+};
+
+export const ACTIVE_CHAT: Record<PreviewPage, string> = {
+  slides: "water",
+  docx: "tidal",
+  sheet: "budget",
+};
 
 export const SPEND = { used: "$0.42", cap: "$5.00", ratio: 0.084 } as const;
 
@@ -146,13 +199,6 @@ export const DECK_FILES = [
 
 export type StudioFile = { name: string; meta: string };
 
-/** Page 1's suggested follow-ups. Real actions, kept in the product's own voice. */
-export const SLIDE_FOLLOW_UPS = [
-  "Add speaker notes",
-  "Make the tone warmer",
-  "Export as PDF",
-] as const;
-
 /** Page 2: the document the paper stage has to hold. */
 export const DOC = {
   title: "Tidal Pools: A Field Guide",
@@ -163,6 +209,15 @@ export const DOC = {
   ],
   quote: "The pool is a clock you can stand in.",
   figure: "Figure 1 · The rock shelf at low tide, forty minutes before the turn.",
+  notes: {
+    label: "Field notes",
+    items: [
+      "Anemones open in the shade.",
+      "Crabs move on the turn.",
+      "Sculpins hold their ground.",
+    ],
+    closing: "The guide returns to the same six pools at dawn, noon, and dusk.",
+  },
   footer: { left: "Tidal Pools", right: "1 / 6" },
   fileMeta: ["DOCX", "6 pages", "240 KB"],
 } as const;

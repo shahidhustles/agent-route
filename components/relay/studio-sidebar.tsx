@@ -1,6 +1,6 @@
 import { ArchiveIcon, PencilIcon } from "lucide-react";
 
-import { ACCOUNT, SIDEBAR_CHATS, SPEND, type StudioChat } from "@/components/relay/mock-data";
+import { ACCOUNT, SPEND, type StudioChat } from "@/components/relay/mock-data";
 
 /** The small mark: one ink tile, one clay node, one quiet arc. */
 function RelayMark() {
@@ -20,16 +20,16 @@ function RelayMark() {
 }
 
 export type StudioSidebarProps = {
-  chats?: readonly StudioChat[];
+  chats: readonly StudioChat[];
   /** The chat that is open in the main column. */
-  activeChatId?: string;
+  activeChatId: string;
   spend?: { used: string; cap: string; ratio: number };
   account?: { name: string; email: string };
 };
 
 export function StudioSidebar({
-  chats = SIDEBAR_CHATS,
-  activeChatId = "water",
+  chats,
+  activeChatId,
   spend = SPEND,
   account = ACCOUNT,
 }: StudioSidebarProps) {

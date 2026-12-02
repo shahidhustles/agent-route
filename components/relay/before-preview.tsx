@@ -11,18 +11,16 @@ import { ArtifactCard } from "@/components/assistant-ui/elements/artifact-card";
 import {
   ACCOUNT,
   ARTIFACT_TITLE,
-  ASSISTANT_MESSAGE,
+  CONVERSATIONS,
   DECK,
   DOC,
   SIDEBAR_CHATS,
   SHEET,
   SPEND,
-  STEPS,
-  USER_MESSAGE,
 } from "@/components/relay/mock-data";
 import { RelayLogo } from "@/components/relay-logo";
 
-import type { PreviewPage } from "@/app/design/preview-page";
+import type { PreviewPage } from "@/lib/preview-page";
 
 const AGENT_LABEL: Record<PreviewPage, string> = {
   slides: "Slides",
@@ -60,6 +58,15 @@ function BeforeDocument() {
       ))}
       <p className="rs-before-doc-quote">{DOC.quote}</p>
       <div className="rs-before-doc-figure">{DOC.figure}</div>
+      <div className="rs-before-doc-notes">
+        <p className="rs-before-doc-notes-label">{DOC.notes.label}</p>
+        <ul>
+          {DOC.notes.items.map((item) => (
+            <li key={item}>{item}</li>
+          ))}
+        </ul>
+        <p>{DOC.notes.closing}</p>
+      </div>
     </div>
   );
 }
@@ -101,7 +108,9 @@ function BeforeSheet() {
  * The state before the redesign: the legacy classes from globals.css, the flat artifact panel, and
  * the same content as the matching after page. Nothing here is reused past the comparison shots.
  */
-export function BeforePreview({ page = "slides" }: { page?: PreviewPage }) {
+export function BeforePreview({ page }: { page: PreviewPage }) {
+  const conversation = CONVERSATIONS[page];
+
   return (
     <div className="chat-app">
       <aside aria-label="Navigation" className="chat-sidebar">
@@ -119,7 +128,7 @@ export function BeforePreview({ page = "slides" }: { page?: PreviewPage }) {
         </button>
         <div className="sidebar-chats">
           <p className="section-label">Chats</p>
-          {SIDEBAR_CHATS.map((chat) => (
+          {SIDEBAR_CHATS[page].map((chat) => (
             <div className="rs-before-chat" key={chat.id}>
               {chat.title}
             </div>
@@ -159,11 +168,11 @@ export function BeforePreview({ page = "slides" }: { page?: PreviewPage }) {
               <div className="chat-viewport">
                 <div className="chat-column">
                   <div className="chat-messages">
-                    <div className="user-message">{USER_MESSAGE}</div>
+                    <div className="user-message">{conversation.user}</div>
                     <div className="assistant-message">
-                      <p>{ASSISTANT_MESSAGE}</p>
+                      <p>{conversation.assistant}</p>
                       <div className="agent-steps">
-                        {STEPS.map((step) => (
+                        {conversation.steps.map((step) => (
                           <div className="agent-step" key={step.id}>
                             <ChevronRightIcon size={14} />
                             {step.text}

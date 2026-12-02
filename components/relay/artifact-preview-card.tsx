@@ -25,11 +25,11 @@ function Thumb({ thumb }: { thumb: ArtifactThumb }) {
   }
   if (thumb.kind === "document") {
     return (
-      <span className="rs-card-thumb rs-card-thumb-paper">
-        <span className="rs-card-thumb-docrule" />
-        <span className="rs-card-thumb-ink" />
-        <span className="rs-card-thumb-ink" />
-        <span className="rs-card-thumb-ink rs-card-thumb-ink-short" />
+      <span className="rs-card-thumb rs-card-thumb-paper rs-card-thumb-page">
+        <span className="rs-card-thumb-page-title">Tidal Pools</span>
+        <span className="rs-card-thumb-page-line" />
+        <span className="rs-card-thumb-page-line rs-card-thumb-page-line-short" />
+        <span className="rs-card-thumb-page-figure" />
       </span>
     );
   }
