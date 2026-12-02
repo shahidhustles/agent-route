@@ -28,7 +28,7 @@ import {
 } from "@/components/relay/mock-data";
 import { RelayLogo } from "@/components/relay-logo";
 
-import type { PreviewPage } from "@/lib/preview-page";
+import type { PreviewPage, PreviewState } from "@/lib/preview-page";
 
 const AGENT_LABEL: Record<PreviewPage, string> = {
   slides: "Slides",
@@ -51,6 +51,20 @@ const CARD_TITLE: Record<PreviewPage, string> = {
 };
 
 const usd = (value: number) => value.toLocaleString("en-US");
+
+/** The old conversion skeleton: one grey box and three black pills. */
+function BeforeSkeleton() {
+  return (
+    <div aria-hidden="true" className="rs-before-skeleton">
+      <div className="rs-before-skeleton-frame" />
+      <div className="rs-before-skeleton-pills">
+        <span />
+        <span />
+        <span />
+      </div>
+    </div>
+  );
+}
 
 /** The old slide block: one flat card, no stage, no filmstrip. */
 function BeforeSlides() {
@@ -124,8 +138,15 @@ function BeforeSheet() {
  * The state before the redesign: the legacy classes from globals.css, the flat artifact panel, and
  * the same content as the matching after page. Nothing here is reused past the comparison shots.
  */
-export function BeforePreview({ page }: { page: PreviewPage }) {
+export function BeforePreview({
+  page,
+  state = "ready",
+}: {
+  page: PreviewPage;
+  state?: PreviewState;
+}) {
   const conversation = CONVERSATIONS[page];
+  const loading = state === "loading";
 
   return (
     <div className="chat-app">
@@ -196,7 +217,18 @@ export function BeforePreview({ page }: { page: PreviewPage }) {
                         ))}
                       </div>
                       <div className="artifact-card-button">
-                        <ArtifactCard meta="Click to open preview" title={CARD_TITLE[page]} />
+                        {state === "streaming" ? (
+                          <ArtifactCard generating meta="" title={CARD_TITLE[page]} words={184} />
+                        ) : (
+                          <ArtifactCard
+                            meta={
+                              state === "failed"
+                                ? "Preview failed · open to inspect"
+                                : "Click to open preview"
+                            }
+                            title={CARD_TITLE[page]}
+                          />
+                        )}
                       </div>
                     </div>
                   </div>
@@ -249,21 +281,22 @@ export function BeforePreview({ page }: { page: PreviewPage }) {
                   Raw output
                 </button>
               </div>
-              {page === "docx" ? <BeforeDocument /> : null}
-              {page === "sheet" ? <BeforeSheet /> : null}
-              {page === "slides" ? <BeforeSlides /> : null}
-              {page === "code" ? <CodeView content={CODE.script} /> : null}
-              {page === "map" ? (
+              {loading ? <BeforeSkeleton /> : null}
+              {page === "docx" && !loading ? <BeforeDocument /> : null}
+              {page === "sheet" && !loading ? <BeforeSheet /> : null}
+              {page === "slides" && !loading ? <BeforeSlides /> : null}
+              {page === "code" && !loading ? <CodeView content={CODE.script} /> : null}
+              {page === "map" && !loading ? (
                 <div className="rs-before-embed">
                   <MapViewer chrome={false} tone="light" />
                 </div>
               ) : null}
-              {page === "diagram" ? (
+              {page === "diagram" && !loading ? (
                 <div className="rs-before-embed rs-before-embed-paper">
                   <DiagramCanvas definition={DIAGRAM.definition} />
                 </div>
               ) : null}
-              {page === "scene" ? (
+              {page === "scene" && !loading ? (
                 <div className="rs-before-embed rs-before-embed-dark">
                   <SceneArtwork />
                 </div>

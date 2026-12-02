@@ -1,4 +1,4 @@
-import { ArrowUpRightIcon } from "lucide-react";
+import { AlertTriangleIcon, ArrowUpRightIcon } from "lucide-react";
 
 /** The thumbnail reads as the artifact inside: a slide, a page, a sheet, code, a map, a web, a scene. */
 export type ArtifactThumb =
@@ -10,13 +10,23 @@ export type ArtifactThumb =
   | { kind: "diagram" }
   | { kind: "scene" };
 
+/** The three states the card can sit in. `ready` is the resting state. */
+export type ArtifactCardStatus = "ready" | "streaming" | "failed";
+
 export type ArtifactPreviewCardProps = {
   title: string;
   meta: string;
   thumb: ArtifactThumb;
+  status?: ArtifactCardStatus;
+  /** Replaces the meta line while streaming, e.g. `Writing 4 of 8 slides`. */
+  progressLabel?: string;
+  /** 0–1. Drives the clay bar under a streaming card. */
+  progress?: number;
 };
 
 const CODE_LINES = ["kw", "str", "pl", "num", "pl"] as const;
+
+const FAILED_META = "Preview failed · open to inspect";
 
 function Thumb({ thumb }: { thumb: ArtifactThumb }) {
   if (thumb.kind === "slide") {
@@ -122,16 +132,47 @@ function Thumb({ thumb }: { thumb: ArtifactThumb }) {
   );
 }
 
-/** The rich in-chat card: a thumbnail of the artifact, its title, and its file metadata. */
-export function ArtifactPreviewCard({ title, meta, thumb }: ArtifactPreviewCardProps) {
+/**
+ * The in-chat artifact card. One component for all seven artifacts and all three states: the thumb
+ * stays, only the second line and the bottom edge change.
+ */
+export function ArtifactPreviewCard({
+  title,
+  meta,
+  thumb,
+  status = "ready",
+  progressLabel,
+  progress = 0,
+}: ArtifactPreviewCardProps) {
+  const streaming = status === "streaming";
+  const failed = status === "failed";
+  const percent = Math.round(Math.min(Math.max(progress, 0), 1) * 100);
+
   return (
-    <button className="rs-card" type="button">
-      <Thumb thumb={thumb} />
+    <button className="rs-card" data-status={status} type="button">
+      <span className="rs-card-media">
+        <Thumb thumb={thumb} />
+        {failed ? (
+          <span aria-hidden="true" className="rs-card-fail">
+            <AlertTriangleIcon size={9} strokeWidth={2.6} />
+          </span>
+        ) : null}
+      </span>
+
       <span className="rs-card-text">
         <span className="rs-card-title">{title}</span>
-        <span className="rs-card-meta">{meta}</span>
+        <span className="rs-card-meta">
+          {failed ? FAILED_META : streaming ? (progressLabel ?? meta) : meta}
+        </span>
       </span>
+
       <ArrowUpRightIcon className="rs-card-arrow" size={15} strokeWidth={1.6} />
+
+      {streaming ? (
+        <span aria-hidden="true" className="rs-card-progress">
+          <span style={{ width: `${percent}%` }} />
+        </span>
+      ) : null}
     </button>
   );
 }

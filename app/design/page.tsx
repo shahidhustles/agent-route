@@ -1,25 +1,27 @@
 import { BeforePreview } from "@/components/relay/before-preview";
 
 import { AfterPreview } from "./after-preview";
-import { isPreviewPage } from "@/lib/preview-page";
+import { isPreviewPage, isPreviewState } from "@/lib/preview-page";
 
-type DesignSearchParams = Promise<{ page?: string; variant?: string }>;
+type DesignSearchParams = Promise<{ page?: string; variant?: string; state?: string }>;
 
 /**
- * The no-auth design preview. `?variant=before|after` picks the current or the new shell, and
- * `?page=slides|docx|sheet` picks the stage. Page 1 builds the slide window; page 2 adds the
- * document and spreadsheet stages. Anything unknown falls back to slides.
+ * The no-auth design preview. `?variant=before|after` picks the current or the new shell,
+ * `?page=slides|docx|sheet|code|map|diagram|scene` picks the stage, and
+ * `?state=ready|streaming|failed|loading` picks the point in the artifact's life. Anything unknown
+ * falls back to the ready slides page.
  */
 export default async function DesignPage({
   searchParams,
 }: {
   searchParams: DesignSearchParams;
 }) {
-  const { page, variant = "after" } = await searchParams;
+  const { page, variant = "after", state } = await searchParams;
   const stage = isPreviewPage(page) ? page : "slides";
+  const life = isPreviewState(state) ? state : "ready";
   return variant === "before" ? (
-    <BeforePreview page={stage} />
+    <BeforePreview page={stage} state={life} />
   ) : (
-    <AfterPreview page={stage} />
+    <AfterPreview page={stage} state={life} />
   );
 }

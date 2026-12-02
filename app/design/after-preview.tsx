@@ -1,7 +1,9 @@
 import type { ReactNode } from "react";
 
+import { ArtifactLoadingStage } from "@/components/relay/artifact-loading";
 import { ArtifactPreviewCard, type ArtifactThumb } from "@/components/relay/artifact-preview-card";
-import { ArtifactWindow } from "@/components/relay/artifact-window";
+import { ArtifactWindow, type ArtifactStage } from "@/components/relay/artifact-window";
+import type { ArtifactStatus } from "@/components/relay/artifact-status-bar";
 import { CodeViewer } from "@/components/relay/code-viewer";
 import { DiagramViewer } from "@/components/relay/diagram-viewer";
 import { DocumentViewer } from "@/components/relay/document-viewer";
@@ -17,6 +19,7 @@ import { StudioThread } from "@/components/relay/studio-thread";
 import {
   ACTIVE_CHAT,
   ARTIFACT_TITLE,
+  CARD_PROGRESS,
   CODE,
   CODE_FILES,
   CODE_SOURCE,
@@ -33,6 +36,7 @@ import {
   FILE_META,
   FILE_META_PARTS,
   FOLLOW_UPS,
+  LOADING_COPY,
   MAP,
   MAP_FILES,
   MAP_SOURCE,
@@ -45,11 +49,23 @@ import {
   SHEET_FILES,
   SHEET_SOURCE,
   SLIDE_COUNT,
+  type StudioFile,
 } from "@/components/relay/mock-data";
-import type { PreviewPage } from "@/lib/preview-page";
+import type { PreviewPage, PreviewState } from "@/lib/preview-page";
 
+/**
+ * Everything one page needs to draw its window, in one place. The window is composed once, so the
+ * loading state is the same window with a different body, not a second copy of the chrome.
+ */
 type PageArtifact = {
-  window: ReactNode;
+  typeLabel: string;
+  title: string;
+  meta: readonly string[];
+  files: readonly StudioFile[];
+  source: string;
+  stage: ArtifactStage;
+  status: ArtifactStatus;
+  viewer: ReactNode;
   card: { title: string; meta: string; thumb: ArtifactThumb };
 };
 
@@ -58,24 +74,19 @@ const model = RUN_META.model;
 function artifactFor(page: PreviewPage): PageArtifact {
   if (page === "docx") {
     return {
-      window: (
-        <ArtifactWindow
-          files={DOC_FILES}
-          meta={DOC.fileMeta}
-          source={DOC_SOURCE}
-          stage="paper"
-          status={{
-            left: `Document · ${model}`,
-            center: "Page 1 of 6",
-            right: ["Fit · 100%", "$0.002"],
-            live: true,
-          }}
-          title={DOC.title}
-          typeLabel="DOCX"
-        >
-          <DocumentViewer />
-        </ArtifactWindow>
-      ),
+      typeLabel: "DOCX",
+      title: DOC.title,
+      meta: DOC.fileMeta,
+      files: DOC_FILES,
+      source: DOC_SOURCE,
+      stage: "paper",
+      status: {
+        left: `Document · ${model}`,
+        center: "Page 1 of 6",
+        right: ["Fit · 100%", "$0.002"],
+        live: true,
+      },
+      viewer: <DocumentViewer />,
       card: {
         title: DOC.title,
         meta: DOC.fileMeta.join(" · "),
@@ -86,24 +97,19 @@ function artifactFor(page: PreviewPage): PageArtifact {
 
   if (page === "sheet") {
     return {
-      window: (
-        <ArtifactWindow
-          files={SHEET_FILES}
-          meta={SHEET.fileMeta}
-          source={SHEET_SOURCE}
-          stage="paper"
-          status={{
-            left: `Spreadsheet · ${model}`,
-            center: "Sheet 1 of 3",
-            right: ["Fit · 100%", "$0.004"],
-            live: true,
-          }}
-          title={SHEET.title}
-          typeLabel="XLSX"
-        >
-          <SheetViewer />
-        </ArtifactWindow>
-      ),
+      typeLabel: "XLSX",
+      title: SHEET.title,
+      meta: SHEET.fileMeta,
+      files: SHEET_FILES,
+      source: SHEET_SOURCE,
+      stage: "paper",
+      status: {
+        left: `Spreadsheet · ${model}`,
+        center: "Sheet 1 of 3",
+        right: ["Fit · 100%", "$0.004"],
+        live: true,
+      },
+      viewer: <SheetViewer />,
       card: {
         title: SHEET.title,
         meta: SHEET.fileMeta.join(" · "),
@@ -114,24 +120,19 @@ function artifactFor(page: PreviewPage): PageArtifact {
 
   if (page === "code") {
     return {
-      window: (
-        <ArtifactWindow
-          files={CODE_FILES}
-          meta={CODE.fileMeta}
-          source={CODE_SOURCE}
-          stage="dark"
-          status={{
-            left: `Code · ${model}`,
-            center: "Python · 84 lines",
-            right: ["UTF-8", "$0.003"],
-            live: true,
-          }}
-          title={CODE.file}
-          typeLabel="PY"
-        >
-          <CodeViewer />
-        </ArtifactWindow>
-      ),
+      typeLabel: "PY",
+      title: CODE.file,
+      meta: CODE.fileMeta,
+      files: CODE_FILES,
+      source: CODE_SOURCE,
+      stage: "dark",
+      status: {
+        left: `Code · ${model}`,
+        center: "Python · 84 lines",
+        right: ["UTF-8", "$0.003"],
+        live: true,
+      },
+      viewer: <CodeViewer />,
       card: {
         title: CODE.file,
         meta: CODE.fileMeta.join(" · "),
@@ -142,24 +143,19 @@ function artifactFor(page: PreviewPage): PageArtifact {
 
   if (page === "map") {
     return {
-      window: (
-        <ArtifactWindow
-          files={MAP_FILES}
-          meta={MAP.fileMeta}
-          source={MAP_SOURCE}
-          stage="dark"
-          status={{
-            left: `Map · ${model}`,
-            center: "6 sites",
-            right: ["Zoom 11", "$0.004"],
-            live: true,
-          }}
-          title={MAP.title}
-          typeLabel="HTML"
-        >
-          <MapViewer />
-        </ArtifactWindow>
-      ),
+      typeLabel: "MAP",
+      title: MAP.title,
+      meta: MAP.fileMeta,
+      files: MAP_FILES,
+      source: MAP_SOURCE,
+      stage: "dark",
+      status: {
+        left: `Map · ${model}`,
+        center: "6 sites",
+        right: ["Zoom 11", "$0.004"],
+        live: true,
+      },
+      viewer: <MapViewer />,
       card: {
         title: MAP.title,
         meta: MAP.fileMeta.join(" · "),
@@ -170,24 +166,19 @@ function artifactFor(page: PreviewPage): PageArtifact {
 
   if (page === "diagram") {
     return {
-      window: (
-        <ArtifactWindow
-          files={DIAGRAM_FILES}
-          meta={DIAGRAM.fileMeta}
-          source={DIAGRAM_SOURCE}
-          stage="dark"
-          status={{
-            left: `Diagram · ${model}`,
-            center: "12 nodes",
-            right: ["SVG", "$0.002"],
-            live: true,
-          }}
-          title={DIAGRAM.title}
-          typeLabel="HTML"
-        >
-          <DiagramViewer />
-        </ArtifactWindow>
-      ),
+      typeLabel: "DIAGRAM",
+      title: DIAGRAM.title,
+      meta: DIAGRAM.fileMeta,
+      files: DIAGRAM_FILES,
+      source: DIAGRAM_SOURCE,
+      stage: "dark",
+      status: {
+        left: `Diagram · ${model}`,
+        center: "12 nodes",
+        right: ["SVG", "$0.002"],
+        live: true,
+      },
+      viewer: <DiagramViewer />,
       card: {
         title: DIAGRAM.title,
         meta: DIAGRAM.fileMeta.join(" · "),
@@ -198,24 +189,19 @@ function artifactFor(page: PreviewPage): PageArtifact {
 
   if (page === "scene") {
     return {
-      window: (
-        <ArtifactWindow
-          files={SCENE_FILES}
-          meta={SCENE.fileMeta}
-          source={SCENE_SOURCE}
-          stage="dark"
-          status={{
-            left: `3D scene · ${model}`,
-            center: "1 scene",
-            right: ["WebGL", "$0.005"],
-            live: true,
-          }}
-          title={SCENE.title}
-          typeLabel="HTML"
-        >
-          <SceneViewer />
-        </ArtifactWindow>
-      ),
+      typeLabel: "3D",
+      title: SCENE.title,
+      meta: SCENE.fileMeta,
+      files: SCENE_FILES,
+      source: SCENE_SOURCE,
+      stage: "dark",
+      status: {
+        left: `3D scene · ${model}`,
+        center: "1 scene",
+        right: ["WebGL", "$0.005"],
+        live: true,
+      },
+      viewer: <SceneViewer />,
       card: {
         title: SCENE.title,
         meta: SCENE.fileMeta.join(" · "),
@@ -225,24 +211,19 @@ function artifactFor(page: PreviewPage): PageArtifact {
   }
 
   return {
-    window: (
-      <ArtifactWindow
-        files={DECK_FILES}
-        meta={FILE_META_PARTS}
-        source={DECK_SOURCE}
-        stage="dark"
-        status={{
-          left: `${RUN_META.agent} · ${model}`,
-          center: `Page 1 of ${SLIDE_COUNT}`,
-          right: ["Fit · 100%", RUN_META.cost],
-          live: true,
-        }}
-        title={ARTIFACT_TITLE}
-        typeLabel="Slides"
-      >
-        <SlideViewer />
-      </ArtifactWindow>
-    ),
+    typeLabel: "Slides",
+    title: ARTIFACT_TITLE,
+    meta: FILE_META_PARTS,
+    files: DECK_FILES,
+    source: DECK_SOURCE,
+    stage: "dark",
+    status: {
+      left: `${RUN_META.agent} · ${model}`,
+      center: `Page 1 of ${SLIDE_COUNT}`,
+      right: ["Fit · 100%", RUN_META.cost],
+      live: true,
+    },
+    viewer: <SlideViewer />,
     card: {
       title: ARTIFACT_TITLE,
       meta: FILE_META,
@@ -253,17 +234,59 @@ function artifactFor(page: PreviewPage): PageArtifact {
 
 /**
  * The redesigned pages: one shell, one chat, and the artifact window. Each page asks for the
- * artifact it shows, so the chat, the sidebar, and the window all agree.
+ * artifact it shows, so the chat, the sidebar, and the window all agree. `state` moves the card and
+ * the window into their streaming, failed, or loading forms without changing the page.
  */
-export function AfterPreview({ page }: { page: PreviewPage }) {
+export function AfterPreview({
+  page,
+  state = "ready",
+}: {
+  page: PreviewPage;
+  state?: PreviewState;
+}) {
   const artifact = artifactFor(page);
   const conversation = CONVERSATIONS[page];
+  const progress = CARD_PROGRESS[page];
+  const loading = state === "loading";
+  const cardStatus = state === "failed" ? "failed" : state === "streaming" ? "streaming" : "ready";
 
   return (
     <StudioShell
       sidebar={<StudioSidebar activeChatId={ACTIVE_CHAT[page]} chats={SIDEBAR_CHATS[page]} />}
     >
-      <StudioThread artifact={artifact.window} composer={<StudioComposer />}>
+      <StudioThread
+        artifact={
+          <ArtifactWindow
+            files={artifact.files}
+            meta={artifact.meta}
+            source={artifact.source}
+            stage={artifact.stage}
+            status={
+              loading
+                ? {
+                    left: `Converting · ${model}`,
+                    center: LOADING_COPY[page].counter,
+                    right: ["$0.001"],
+                    live: true,
+                  }
+                : artifact.status
+            }
+            title={artifact.title}
+            typeLabel={artifact.typeLabel}
+            version={loading ? "v1 · converting" : "v1 · saved"}
+          >
+            {loading ? (
+              <ArtifactLoadingStage
+                counter={LOADING_COPY[page].counter}
+                ghost={LOADING_COPY[page].ghost}
+              />
+            ) : (
+              artifact.viewer
+            )}
+          </ArtifactWindow>
+        }
+        composer={<StudioComposer />}
+      >
         <StudioUserMessage text={conversation.user} />
         <StudioAssistantMessage
           followUps={FOLLOW_UPS[page]}
@@ -272,6 +295,9 @@ export function AfterPreview({ page }: { page: PreviewPage }) {
         >
           <ArtifactPreviewCard
             meta={artifact.card.meta}
+            progress={progress.progress}
+            progressLabel={progress.label}
+            status={cardStatus}
             thumb={artifact.card.thumb}
             title={artifact.card.title}
           />

@@ -2,10 +2,13 @@
  * The scene, drawn rather than rendered: an isometric shelf block with the pool cut into the top
  * face, the basin wall visible in section, and the water line marked. Stands in for the WebGL canvas
  * at screenshot time.
+ *
+ * Geometry is authored in a 1000x760 field; the viewBox crops in to that field's centre so the
+ * shelf reads about a fifth larger than the raw drawing, and stays vertically centred on the stage.
  */
 export function SceneArtwork() {
   return (
-    <svg aria-hidden="true" className="rs-scene-svg" viewBox="0 0 1000 760">
+    <svg aria-hidden="true" className="rs-scene-svg" viewBox="76 68 848 644">
       <defs>
         <linearGradient id="scene-face-left" x1="0%" x2="0%" y1="0%" y2="100%">
           <stop offset="0" stopColor="var(--scene-left)" />

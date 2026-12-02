@@ -531,3 +531,31 @@ export const SCENE_FILES: readonly StudioFile[] = [
   { name: "shelf.glb", meta: "1.4 MB" },
   { name: "scene.json", meta: "6.8 KB" },
 ];
+
+/**
+ * Page 4: the card's streaming copy and how far along the artifact is. One label per page keeps the
+ * card honest: a deck is counted in slides, a script in lines, a map in sites.
+ */
+export const CARD_PROGRESS: Record<PreviewPage, { label: string; progress: number }> = {
+  slides: { label: "Writing 4 of 8 slides", progress: 0.5 },
+  docx: { label: "Writing 3 of 6 pages", progress: 0.5 },
+  sheet: { label: "Filling 4 of 8 rows", progress: 0.5 },
+  code: { label: "Writing 42 of 84 lines", progress: 0.5 },
+  map: { label: "Placing 4 of 6 sites", progress: 0.66 },
+  diagram: { label: "Building 7 of 12 nodes", progress: 0.58 },
+  scene: { label: "Building the shelf and pool", progress: 0.42 },
+};
+
+/**
+ * Page 4: what the window's loading stage counts while it converts. `ghost` picks the shape of the
+ * skeleton the shimmer sits in.
+ */
+export const LOADING_COPY: Record<PreviewPage, { counter: string; ghost: "slide" | "page" }> = {
+  slides: { counter: "Page 3 of 8", ghost: "slide" },
+  docx: { counter: "Page 1 of 6", ghost: "page" },
+  sheet: { counter: "Sheet 1 of 3", ghost: "page" },
+  code: { counter: "Line 42 of 84", ghost: "page" },
+  map: { counter: "6 sites", ghost: "page" },
+  diagram: { counter: "12 nodes", ghost: "page" },
+  scene: { counter: "1 scene", ghost: "page" },
+};
