@@ -4700,3 +4700,9 @@
 .rs-artifact-stage[data-stage="dark"] .rs-live-body .btn-ghost:disabled {
   opacity: 0.4;
 }
+
+/* The legacy rail stops at 420px, which cuts the eighth slide mid-card. Let it fill the stage
+   instead: a short deck shows every slide, a long one scrolls in place. */
+.rs-artifact-stage[data-stage="dark"] .rs-live-body ol {
+  max-height: calc(100dvh - 280px);
+}
