@@ -110,6 +110,9 @@ export function artifactTitle(artifact: Artifact): string {
   return fallback;
 }
 
+/** `1 slide`, `8 slides`: a count is never written as "1 sections". */
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
 /** The count the status bar and the card both quote: slides, sections, rows, lines, sites, nodes. */
 export function artifactCount(artifact: Artifact): string {
   const page = LIVE_PAGE[artifact.agent];
@@ -117,41 +120,45 @@ export function artifactCount(artifact: Artifact): string {
 
   if (page === "slides") {
     const deck = parse<DeckSlide[]>(files["slides.json"]);
-    return Array.isArray(deck) ? `${deck.length} slides` : "1 deck";
+    return Array.isArray(deck) ? plural(deck.length, "slide", "slides") : "1 deck";
   }
   if (page === "docx") {
     const doc = parse<DocumentJson>(files["document.json"]);
-    if (doc?.pages) return `${doc.pages} pages`;
-    const sections = (doc?.markdown ?? "").split("\n").filter((l) => l.startsWith("# ")).length;
-    return sections ? `${sections} sections` : "1 document";
+    if (doc?.pages) return plural(doc.pages, "page", "pages");
+    // A markdown document carries no page count, so its headings stand in for sections.
+    const sections = (doc?.markdown ?? "").split("\n").filter((l) => /^#{1,6}\s/.test(l)).length;
+    return sections ? plural(sections, "section", "sections") : "1 document";
   }
   if (page === "sheet") {
     const rows = files["result.csv"] ? lines(files["result.csv"]) - 1 : 0;
-    return rows > 0 ? `${rows} rows` : "1 sheet";
+    return rows > 0 ? plural(rows, "row", "rows") : "1 sheet";
   }
-  if (page === "code") return `${lines(files[primaryName(page, files)])} lines`;
+  if (page === "code") return plural(lines(files[primaryName(page, files)]), "line", "lines");
   if (page === "map") {
     const features = parse<MapJson>(files["map.json"])?.collection?.features?.length ?? 0;
-    return features ? `${features} sites` : "1 map";
+    return features ? plural(features, "site", "sites") : "1 map";
   }
   if (page === "diagram") {
     const source = parse<DiagramJson>(files["diagram.json"])?.source ?? "";
     const nodes = new Set(source.match(/[A-Za-z][\w-]*\s*[[({]/g)?.map((s) => s.trim()));
-    return nodes.size ? `${nodes.size} nodes` : "1 diagram";
+    return nodes.size ? plural(nodes.size, "node", "nodes") : "1 diagram";
   }
   const elements = lines(files["scene.jsonl"]);
-  return elements ? `${elements} elements` : "1 scene";
+  return elements ? plural(elements, "element", "elements") : "1 scene";
 }
 
-/** File type, count, and size, read off the artifact the run actually produced. */
+/**
+ * Count and size, read off the artifact the run actually produced. The chip already names the
+ * family, so a type token is added only when the run wrote a real binary to quote.
+ */
 export function artifactMeta(artifact: Artifact): string[] {
-  const page = LIVE_PAGE[artifact.agent];
-  const binary = Object.values(artifact.binary);
+  const binary = Object.entries(artifact.binary);
   const bytes = binary.length
-    ? binary.reduce((a, b) => a + b, 0)
+    ? binary.reduce((total, [, written]) => total + written, 0)
     : JSON.stringify(artifact.files).length;
-  const ext = (Object.keys(artifact.binary)[0] ?? PRIMARY[page]).split(".").pop()?.toUpperCase();
-  return [ext ?? TYPE_LABEL[page], artifactCount(artifact), size(bytes)];
+  const ext = binary[0]?.[0].split(".").pop()?.toUpperCase();
+  const rest = [artifactCount(artifact), size(bytes)];
+  return ext ? [ext, ...rest] : rest;
 }
 
 /** Every file the run wrote, so the Files tab is the run, not a mock. */
