@@ -1,6 +1,6 @@
 # Project status
 
-Last updated 2026-11-23. One line per claim, each traceable to a file or a disabled feature.
+Last updated 2026-12-02. One line per claim, each traceable to a file or a disabled feature.
 
 ## What works today
 
@@ -9,11 +9,13 @@ Last updated 2026-11-23. One line per claim, each traceable to a file or a disab
 - **Eight agents.** OpenCode custom agents, one per output type, run headless in `agent-route-opencode` with Anthropic's `pptx`, `docx`, `xlsx` and `frontend-design` skills. All eight passed their validators on the last live check.
 - **Relay app.** Next.js on assistant-ui, streaming steps, artifact previews, reruns, thumbs verdicts, recorded-example library. The backend enforces a spend cap (`--max-usd`, default USD 0.25); the sidebar's Spend line shows it and edits it in place. A rerun with a different agent or model marks the unmarked original run bad, so the memory's verdicts do not wait on a thumbs click; verdict rewrites of `online.jsonl` are atomic over rotating dated backups, and a corrupt line is skipped at load instead of stopping the backend.
 - **Sign-in.** Clerk with Google. Signed-out card, account footer with sign-out, API routes gated.
-- **Saved history.** Supabase tables and a private storage bucket, keyed on the Clerk user id. Row-level security is the only access check; no service-role key exists.
+- **Saved history.** Supabase tables keyed on the Clerk user id, with a private storage bucket for generated files. The app sends the Clerk session token, Supabase verifies it against Clerk's issuer, and `user_id` defaults to the token's `sub`, so row-level security is the only access check and no service-role key exists (or is accepted).
 
 ## Verified live by hand
 
-- Google sign-in end to end, and Supabase chat, run and artifact saving with real keys: exercised by the author in live browser sessions on the chat app (artifacts of every agent type generated live; per-agent live costs in `docs/paper/results.md` under Live agents, 2026-11-02).
+- Google sign-in with real Clerk keys and Supabase history with real Supabase keys, checked from the chat UI on 2026-12-02: the signed-in client reached the tables as `authenticated` with the Clerk `sub` as `user_id`, and a code run (`20261202-152453-309e`, GLM 5.3 Flash, USD 0.003046) wrote its conversation, both messages and its run row with the inline artifact. A thumbs click wrote `runs.verdict`, and a full reload brought the chat back in the sidebar with its steps, artifact card and the vote still pressed. A code run's files are text in the run row, so this check did not touch Storage.
+- Supabase Storage with the same keys, checked on 2026-12-02: a diagram run (`20261202-155332-d314`) uploaded `report.html` to `artifacts/<clerk user id>/<run id>/`, `runs.files` recorded the object, and `/api/runs/<id>/view/report.html` still returned the page with its CSP after the backend's own copy was moved away, so the Next route read Storage and not the fallback. A write into another owner's folder was refused by row-level security, because the first folder segment has to match the token's `sub`. One trap: `GET /storage/v1/bucket/artifacts` answers `404 NoSuchBucket` and `GET /storage/v1/bucket` answers `[]` for that role even while all of this works, because the migration adds no policy on `storage.buckets`; read the 404 as not listed, not missing, and test a bucket by writing a file into it.
+- All eight agents generated artifacts live on 2026-11-02 (per-agent live costs in `docs/paper/results.md` under Live agents).
 - End-to-end check from the chat UI on 2026-11-23 (run `20261123-101411-63e4`): Google sign-in with live Clerk keys, the router picked data-analysis (0.53 vote) and GLM under `balanced` at USD 0.0025, the run streamed its steps, the verdict marking moved the memory (GLM on data-analysis 10 to 11 counted runs, estimated pass 0.98 to 0.85), and the sidebar spend line tracked it. The provider refused the model call on an empty Command Code balance (`insufficient credits`), so no artifact was produced; the failure is recorded as a failed contract, not an app error.
 - The offline evaluation in `evaluation/` still needs a merged checkpoint, which the repo does not store.
 
