@@ -21,17 +21,17 @@ function RelayMark() {
 
 export type StudioSidebarProps = {
   chats?: readonly StudioChat[];
+  /** The chat that is open in the main column. */
+  activeChatId?: string;
   spend?: { used: string; cap: string; ratio: number };
   account?: { name: string; email: string };
-  /** Which navigation row is the current place. The preview shows a chat, so New chat is active. */
-  activeNav?: "chat" | "artifacts";
 };
 
 export function StudioSidebar({
   chats = SIDEBAR_CHATS,
+  activeChatId = "water",
   spend = SPEND,
   account = ACCOUNT,
-  activeNav = "chat",
 }: StudioSidebarProps) {
   return (
     <aside aria-label="Navigation" className="rs-sidebar">
@@ -40,22 +40,13 @@ export function StudioSidebar({
         <span>Relay</span>
       </div>
 
+      <button className="rs-new-chat" type="button">
+        <PencilIcon size={15} strokeWidth={1.6} />
+        New chat
+      </button>
+
       <nav className="rs-nav">
-        <button
-          aria-current={activeNav === "chat" ? "page" : undefined}
-          className="rs-nav-item"
-          data-active={activeNav === "chat"}
-          type="button"
-        >
-          <PencilIcon size={15} strokeWidth={1.6} />
-          New chat
-        </button>
-        <button
-          aria-current={activeNav === "artifacts" ? "page" : undefined}
-          className="rs-nav-item"
-          data-active={activeNav === "artifacts"}
-          type="button"
-        >
+        <button className="rs-nav-item" type="button">
           <ArchiveIcon size={15} strokeWidth={1.6} />
           Recorded artifacts
         </button>
@@ -65,7 +56,13 @@ export function StudioSidebar({
         <p className="rs-label">Chats</p>
         <div className="rs-chat-list">
           {chats.map((chat) => (
-            <button className="rs-chat-row" key={chat.id} type="button">
+            <button
+              aria-current={chat.id === activeChatId ? "true" : undefined}
+              className="rs-chat-row"
+              data-active={chat.id === activeChatId}
+              key={chat.id}
+              type="button"
+            >
               <span>{chat.title}</span>
               <time>{chat.time}</time>
             </button>

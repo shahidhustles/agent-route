@@ -1143,12 +1143,33 @@
   background: rgb(255 253 248 / 0.55);
 }
 
-.rs-nav-item[data-active="true"] {
+.rs-new-chat {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 34px;
+  padding: 0 10px;
+  margin-bottom: 6px;
+  border: 1px solid var(--studio-line);
+  border-radius: 6px;
   background: var(--studio-paper);
   box-shadow: 0 1px 0 rgb(31 29 25 / 0.03);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--studio-ink);
+  transition:
+    border-color 120ms ease,
+    background-color 120ms ease;
 }
 
-.rs-nav-item[data-active="true"] svg {
+.rs-new-chat:hover {
+  border-color: var(--studio-line-strong);
+  background: #fff;
+}
+
+.rs-new-chat svg {
+  flex: none;
   color: var(--studio-clay);
 }
 
@@ -1212,6 +1233,24 @@
   font-family: var(--studio-mono);
   font-size: 10px;
   color: var(--studio-faint);
+}
+
+/* The open chat, so the sidebar and the main column agree. */
+.rs-chat-row[data-active="true"] {
+  background: var(--studio-paper);
+  box-shadow: 0 1px 0 rgb(31 29 25 / 0.03);
+}
+
+.rs-chat-row[data-active="true"]:hover {
+  background: var(--studio-paper);
+}
+
+.rs-chat-row[data-active="true"] > span {
+  font-weight: 500;
+}
+
+.rs-chat-row[data-active="true"] > time {
+  color: var(--studio-muted);
 }
 
 .rs-spend {
@@ -1458,6 +1497,30 @@
   font-size: 13px;
   line-height: 1.45;
   color: var(--studio-muted);
+}
+
+.rs-followups {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.rs-chip {
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--studio-line);
+  border-radius: 4px;
+  background: var(--studio-paper);
+  font-size: 12px;
+  color: var(--studio-muted);
+  transition:
+    border-color 120ms ease,
+    color 120ms ease;
+}
+
+.rs-chip:hover {
+  border-color: var(--studio-line-strong);
+  color: var(--studio-ink);
 }
 
 /* --- Artifact card -------------------------------------------------------- */
@@ -1864,6 +1927,17 @@
   min-height: 0;
 }
 
+/* The window owns the surface; the viewer owns what sits on it. */
+.rs-artifact-stage[data-stage="dark"] {
+  border-top: 1px solid var(--studio-dark-line);
+  background: radial-gradient(118% 96% at 50% 0%, #202127 0%, #17181c 44%, #0c0d10 100%);
+}
+
+.rs-artifact-stage[data-stage="paper"] {
+  border-top: 1px solid var(--studio-stage-line);
+  background: var(--studio-stage);
+}
+
 /* --- Stage, filmstrip, slide --------------------------------------------- */
 
 .rs-stage {
@@ -1872,8 +1946,6 @@
   flex: 1;
   min-width: 0;
   min-height: 0;
-  border-top: 1px solid var(--studio-dark-line);
-  background: radial-gradient(125% 105% at 50% 0%, #1b1c20 0%, #16171a 48%, #121316 100%);
 }
 
 .rs-filmstrip {
@@ -2223,4 +2295,542 @@
   font-size: 14px;
   line-height: 1.55;
   color: #6b6b6b;
+}
+
+/* ---------------------------------------------------------------------------
+   Page 2: the paper stages. Documents and spreadsheets sit on warm paper, not
+   on the dark stage, and the window chrome around them is unchanged.
+--------------------------------------------------------------------------- */
+
+/* --- Artifact card thumbnails for paper artifacts -------------------------- */
+
+.rs-card-thumb-paper {
+  background: var(--studio-paper-2);
+  border: 1px solid var(--studio-line);
+}
+
+.rs-card-thumb-docrule {
+  position: absolute;
+  top: 11px;
+  left: 8px;
+  width: 14px;
+  height: 1px;
+  background: var(--studio-clay);
+}
+
+.rs-card-thumb-ink {
+  position: absolute;
+  left: 8px;
+  width: 34px;
+  height: 1px;
+  background: rgb(31 29 25 / 0.32);
+}
+
+.rs-card-thumb-ink:nth-child(3) {
+  top: 19px;
+}
+
+.rs-card-thumb-ink:nth-child(4) {
+  top: 24px;
+}
+
+.rs-card-thumb-ink-short {
+  top: 29px;
+  width: 20px;
+}
+
+.rs-card-thumb-grid {
+  position: absolute;
+  inset: 9px 8px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  border: 1px solid var(--studio-line);
+}
+
+.rs-card-thumb-grid > span {
+  border-right: 1px solid var(--studio-line);
+  border-bottom: 1px solid var(--studio-line);
+}
+
+.rs-card-thumb-grid > span:nth-child(3n) {
+  border-right: 0;
+}
+
+.rs-card-thumb-grid > span:nth-child(n + 7) {
+  border-bottom: 0;
+}
+
+.rs-card-thumb-grid > span[data-fill="true"] {
+  background: var(--studio-clay-soft);
+}
+
+/* --- Source and files on paper -------------------------------------------- */
+
+.rs-artifact-stage[data-stage="paper"] .rs-source {
+  color: var(--studio-muted);
+}
+
+.rs-artifact-stage[data-stage="paper"] .rs-files > li {
+  color: var(--studio-ink);
+}
+
+.rs-artifact-stage[data-stage="paper"] .rs-files > li:hover {
+  background: var(--studio-paper);
+}
+
+/* --- Document stage ------------------------------------------------------- */
+
+.rs-doc-stage {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  padding: 26px 24px;
+  justify-content: center;
+}
+
+.rs-doc-page {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 540px;
+  min-height: 0;
+  border-radius: 6px;
+  background: var(--studio-paper);
+  box-shadow: var(--studio-shadow-card);
+  overflow: hidden;
+}
+
+.rs-doc-body {
+  flex: 1;
+  min-height: 0;
+  padding: 48px;
+  overflow: auto;
+}
+
+.rs-doc-title {
+  margin: 0;
+  font-family: var(--studio-display);
+  font-size: 28px;
+  font-weight: 400;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  color: var(--studio-ink);
+  text-wrap: balance;
+}
+
+.rs-doc-subtitle {
+  margin: 8px 0 0;
+  font-family: var(--studio-display);
+  font-size: 14px;
+  font-style: italic;
+  line-height: 1.4;
+  color: var(--studio-muted);
+}
+
+.rs-doc-para {
+  margin: 18px 0 0;
+  font-size: 13px;
+  line-height: 1.75;
+  color: rgb(31 29 25 / 0.82);
+}
+
+.rs-doc-quote {
+  margin: 20px 0 0;
+  padding: 2px 0 2px 16px;
+  border-left: 2px solid var(--studio-clay);
+  font-family: var(--studio-display);
+  font-size: 18px;
+  font-style: italic;
+  line-height: 1.4;
+  color: var(--studio-ink);
+}
+
+.rs-doc-figure {
+  margin: 20px 0 0;
+}
+
+.rs-doc-figure-box {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 92px;
+  border: 1px solid var(--studio-line);
+  border-radius: 4px;
+  background: var(--studio-paper-2);
+}
+
+.rs-doc-figure-box span {
+  font-family: var(--studio-mono);
+  font-size: 9px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--studio-faint);
+}
+
+.rs-doc-figure figcaption {
+  margin-top: 8px;
+  font-size: 10px;
+  line-height: 1.4;
+  color: var(--studio-faint);
+}
+
+.rs-doc-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex: none;
+  height: 40px;
+  padding: 0 48px;
+  border-top: 1px solid var(--studio-line);
+  font-family: var(--studio-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.04em;
+  color: var(--studio-faint);
+}
+
+/* --- Spreadsheet stage ---------------------------------------------------- */
+
+.rs-sheet-stage {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  padding: 14px;
+}
+
+.rs-sheet {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-height: 0;
+  border: 1px solid var(--studio-line);
+  border-radius: 4px;
+  background: var(--studio-paper);
+  overflow: hidden;
+}
+
+.rs-formula {
+  display: flex;
+  align-items: center;
+  flex: none;
+  height: 34px;
+  border-bottom: 1px solid var(--studio-line);
+  background: var(--studio-paper);
+  font-family: var(--studio-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.02em;
+}
+
+.rs-formula-ref {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 100%;
+  border-right: 1px solid var(--studio-line);
+  color: var(--studio-ink);
+}
+
+.rs-formula-fx {
+  padding: 0 10px;
+  font-style: italic;
+  color: var(--studio-faint);
+}
+
+.rs-formula-value {
+  color: var(--studio-muted);
+}
+
+.rs-sheet-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.rs-sheet-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+}
+
+.rs-sheet-table col.rs-col-num {
+  width: 44px;
+}
+
+.rs-sheet-table col.rs-col-name {
+  width: 33%;
+}
+
+.rs-sheet-table th,
+.rs-sheet-table td {
+  height: 34px;
+  padding: 0 12px;
+  border-right: 1px solid var(--studio-line);
+  border-bottom: 1px solid var(--studio-line);
+  font-size: 12px;
+  font-weight: 400;
+  text-align: left;
+  vertical-align: middle;
+}
+
+.rs-sheet-table th:last-child,
+.rs-sheet-table td:last-child {
+  border-right: 0;
+}
+
+.rs-sheet-table tr:last-child th,
+.rs-sheet-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.rs-sheet-letters th {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  height: 22px;
+  padding: 0;
+  border-bottom: 1px solid var(--studio-line);
+  background: var(--studio-paper-2);
+  font-family: var(--studio-mono);
+  font-size: 9px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-align: center;
+  color: var(--studio-faint);
+}
+
+.rs-sheet-head th {
+  position: sticky;
+  top: 22px;
+  z-index: 2;
+  height: 30px;
+  background: var(--studio-paper-2);
+  color: var(--studio-ink);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.rs-sheet-table .rs-rownum {
+  width: 44px;
+  padding: 0;
+  border-right: 1px solid var(--studio-line);
+  background: var(--studio-paper-2);
+  font-family: var(--studio-mono);
+  font-size: 9px;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  text-align: center;
+  color: var(--studio-faint);
+}
+
+.rs-sheet-table .is-text {
+  color: var(--studio-ink);
+}
+
+.rs-sheet-table .is-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: rgb(31 29 25 / 0.86);
+}
+
+.rs-sheet-table .is-neg {
+  color: var(--studio-clay);
+}
+
+.rs-sheet-table .is-pos {
+  color: var(--studio-sage);
+}
+
+.rs-sheet-table tbody tr[data-stripe="true"] td,
+.rs-sheet-table tbody tr[data-stripe="true"] .rs-rownum {
+  background: var(--studio-paper-2);
+}
+
+.rs-sheet-table tbody tr[data-total="true"] td,
+.rs-sheet-table tbody tr[data-total="true"] .rs-rownum {
+  background: var(--studio-paper-2);
+  font-weight: 500;
+  color: var(--studio-ink);
+}
+
+.rs-sheet-table tbody tr[data-total="true"] td {
+  border-top: 1px solid var(--studio-line-strong);
+}
+
+.rs-sheet-table tbody tr:has(+ tr[data-total="true"]) td {
+  border-bottom: 0;
+}
+
+.rs-sheet-filler td,
+.rs-sheet-filler .rs-rownum {
+  height: 34px;
+}
+
+.rs-sheet-summary {
+  display: flex;
+  align-items: center;
+  gap: 40px;
+  flex: none;
+  height: 56px;
+  padding: 0 18px;
+  border-top: 1px solid var(--studio-line);
+  background: var(--studio-paper);
+}
+
+.rs-summary-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.rs-summary-label {
+  font-family: var(--studio-mono);
+  font-size: 9.5px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  line-height: 1;
+  text-transform: uppercase;
+  color: var(--studio-faint);
+}
+
+.rs-summary-value {
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1;
+  color: var(--studio-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.rs-summary-value[data-sign="neg"] {
+  color: var(--studio-clay);
+}
+
+.rs-sheet-tabs {
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  flex: none;
+  height: 30px;
+  padding: 0 10px;
+  border-top: 1px solid var(--studio-line);
+  background: var(--studio-paper-2);
+}
+
+.rs-sheet-tab {
+  position: relative;
+  display: flex;
+  align-items: center;
+  padding: 0 12px;
+  border-radius: 4px 4px 0 0;
+  font-size: 11.5px;
+  color: var(--studio-muted);
+  transition: color 120ms ease;
+}
+
+.rs-sheet-tab:hover {
+  color: var(--studio-ink);
+}
+
+.rs-sheet-tab[aria-selected="true"] {
+  background: var(--studio-paper);
+  color: var(--studio-ink);
+  font-weight: 500;
+}
+
+.rs-sheet-tab[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  right: 8px;
+  bottom: 0;
+  left: 8px;
+  height: 2px;
+  border-radius: 2px 2px 0 0;
+  background: var(--studio-clay);
+}
+
+/* --- The before variant's flat document and grid -------------------------- */
+
+.rs-before-doc {
+  height: 420px;
+  padding: 32px;
+  border: 1px solid #e5e5e5;
+  border-radius: 12px;
+  background: #fff;
+  overflow: hidden;
+}
+
+.rs-before-doc h3 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  color: #181818;
+}
+
+.rs-before-doc p {
+  margin: 14px 0 0;
+  font-size: 14px;
+  line-height: 1.6;
+  color: #3d3d3d;
+}
+
+.rs-before-doc .rs-before-doc-sub {
+  margin: 8px 0 0;
+  font-size: 14px;
+  color: #6b6b6b;
+}
+
+.rs-before-doc .rs-before-doc-quote {
+  font-style: italic;
+  color: #6b6b6b;
+}
+
+.rs-before-doc-figure {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 110px;
+  margin-top: 16px;
+  padding: 0 16px;
+  border: 1px solid #e5e5e5;
+  border-radius: 8px;
+  background: #fafafa;
+  font-size: 12px;
+  line-height: 1.5;
+  text-align: center;
+  color: #8a8a8a;
+}
+
+.rs-before-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.rs-before-table th {
+  padding: 8px 10px;
+  border: 1px solid #e5e5e5;
+  background: #f3f3f3;
+  font-size: 12px;
+  font-weight: 500;
+  text-align: left;
+  color: #6b6b6b;
+}
+
+.rs-before-table td {
+  padding: 8px 10px;
+  border: 1px solid #e5e5e5;
+  color: #3d3d3d;
+}
+
+.rs-before-table td + td {
+  text-align: right;
+}
+
+.rs-before-table-total td {
+  background: #fafafa;
+  font-weight: 600;
+  color: #181818;
 }

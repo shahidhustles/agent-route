@@ -1,4 +1,11 @@
-import { ArchiveIcon, ArrowUpIcon, ChevronRightIcon, FileTextIcon, PencilIcon, XIcon } from "lucide-react";
+import {
+  ArchiveIcon,
+  ArrowUpIcon,
+  ChevronRightIcon,
+  FileTextIcon,
+  PencilIcon,
+  XIcon,
+} from "lucide-react";
 
 import { ArtifactCard } from "@/components/assistant-ui/elements/artifact-card";
 import {
@@ -6,19 +13,95 @@ import {
   ARTIFACT_TITLE,
   ASSISTANT_MESSAGE,
   DECK,
+  DOC,
   SIDEBAR_CHATS,
+  SHEET,
   SPEND,
   STEPS,
   USER_MESSAGE,
 } from "@/components/relay/mock-data";
 import { RelayLogo } from "@/components/relay-logo";
 
+import type { PreviewPage } from "@/app/design/preview-page";
+
+const AGENT_LABEL: Record<PreviewPage, string> = {
+  slides: "Slides",
+  docx: "Document",
+  sheet: "Spreadsheet",
+};
+
+const CARD_TITLE: Record<PreviewPage, string> = {
+  slides: ARTIFACT_TITLE,
+  docx: DOC.title,
+  sheet: SHEET.title,
+};
+
+const usd = (value: number) => value.toLocaleString("en-US");
+
+/** The old slide block: one flat card, no stage, no filmstrip. */
+function BeforeSlides() {
+  const titleSlide = DECK[0];
+  return (
+    <div className="rs-before-slide">
+      <h3>{titleSlide.title}</h3>
+      <p>{titleSlide.subtitle}</p>
+    </div>
+  );
+}
+
+/** The old document panel: office content dropped into the flat column. */
+function BeforeDocument() {
+  return (
+    <div className="rs-before-doc">
+      <h3>{DOC.title}</h3>
+      <p className="rs-before-doc-sub">{DOC.subtitle}</p>
+      {DOC.paragraphs.map((paragraph) => (
+        <p key={paragraph}>{paragraph}</p>
+      ))}
+      <p className="rs-before-doc-quote">{DOC.quote}</p>
+      <div className="rs-before-doc-figure">{DOC.figure}</div>
+    </div>
+  );
+}
+
+/** The old spreadsheet panel: a grid with no formula bar, summary, or sheet tabs. */
+function BeforeSheet() {
+  return (
+    <table className="rs-before-table">
+      <thead>
+        <tr>
+          {SHEET.columns.map((column) => (
+            <th key={column} scope="col">
+              {column}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {SHEET.rows.map((row) => (
+          <tr key={row.id}>
+            <td>{row.category}</td>
+            <td>{usd(row.budget)}</td>
+            <td>{usd(row.actual)}</td>
+            <td>{usd(row.variance)}</td>
+          </tr>
+        ))}
+        <tr className="rs-before-table-total">
+          <td>{SHEET.total.category}</td>
+          <td>{usd(SHEET.total.budget)}</td>
+          <td>{usd(SHEET.total.actual)}</td>
+          <td>{usd(SHEET.total.variance)}</td>
+        </tr>
+      </tbody>
+    </table>
+  );
+}
+
 /**
  * The state before the redesign: the legacy classes from globals.css, the flat artifact panel, and
- * the same mock content. Nothing here is meant to be reused past the comparison screenshot.
+ * the same content as the matching after page. Nothing here is reused past the comparison shots.
  */
-export function BeforePreview() {
-  const titleSlide = DECK[0];
+export function BeforePreview({ page = "slides" }: { page?: PreviewPage }) {
   return (
     <div className="chat-app">
       <aside aria-label="Navigation" className="chat-sidebar">
@@ -88,7 +171,7 @@ export function BeforePreview() {
                         ))}
                       </div>
                       <div className="artifact-card-button">
-                        <ArtifactCard meta="Click to open preview" title={ARTIFACT_TITLE} />
+                        <ArtifactCard meta="Click to open preview" title={CARD_TITLE[page]} />
                       </div>
                     </div>
                   </div>
@@ -108,7 +191,11 @@ export function BeforePreview() {
                           Agent
                         </button>
                         <span className="mode-select">Balanced</span>
-                        <button aria-label="Send message" className="send-button ml-auto" type="button">
+                        <button
+                          aria-label="Send message"
+                          className="send-button ml-auto"
+                          type="button"
+                        >
                           <ArrowUpIcon size={20} />
                         </button>
                       </div>
@@ -123,7 +210,7 @@ export function BeforePreview() {
           <div aria-label="Artifact preview" className="artifact-panel" role="region">
             <header className="artifact-header">
               <FileTextIcon size={18} />
-              <span>Slides</span>
+              <span>{AGENT_LABEL[page]}</span>
               <button aria-label="Close artifact" className="icon-button ml-auto" type="button">
                 <XIcon size={18} />
               </button>
@@ -137,10 +224,9 @@ export function BeforePreview() {
                   Raw output
                 </button>
               </div>
-              <div className="rs-before-slide">
-                <h3>{titleSlide.title}</h3>
-                <p>{titleSlide.subtitle}</p>
-              </div>
+              {page === "docx" ? <BeforeDocument /> : null}
+              {page === "sheet" ? <BeforeSheet /> : null}
+              {page === "slides" ? <BeforeSlides /> : null}
             </div>
           </div>
         </div>

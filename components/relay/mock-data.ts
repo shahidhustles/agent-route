@@ -143,3 +143,92 @@ export const DECK_FILES = [
   { name: "slides.json", meta: "6.2 KB" },
   { name: "notes.md", meta: "1.1 KB" },
 ] as const;
+
+export type StudioFile = { name: string; meta: string };
+
+/** Page 1's suggested follow-ups. Real actions, kept in the product's own voice. */
+export const SLIDE_FOLLOW_UPS = [
+  "Add speaker notes",
+  "Make the tone warmer",
+  "Export as PDF",
+] as const;
+
+/** Page 2: the document the paper stage has to hold. */
+export const DOC = {
+  title: "Tidal Pools: A Field Guide",
+  subtitle: "Life at the edge of the tide",
+  paragraphs: [
+    "At low tide the shelf shows itself: a plain of dark rock, ridged and pitted, holding water in every hollow the sea has not yet taken back. The pools are small, and each one is a different age.",
+    "Walk slowly. The edge of a pool is where the most life is, and the least room to stand. A shadow across the surface is enough to send a dozen creatures into cover.",
+  ],
+  quote: "The pool is a clock you can stand in.",
+  figure: "Figure 1 · The rock shelf at low tide, forty minutes before the turn.",
+  footer: { left: "Tidal Pools", right: "1 / 6" },
+  fileMeta: ["DOCX", "6 pages", "240 KB"],
+} as const;
+
+export const DOC_SOURCE = `# Tidal Pools: A Field Guide
+
+*Life at the edge of the tide*
+
+At low tide the shelf shows itself: a plain of dark rock,
+ridged and pitted, holding water in every hollow the sea
+has not yet taken back.
+
+> The pool is a clock you can stand in.
+
+![The rock shelf at low tide](figures/shelf-01.jpg)
+
+---
+Tidal Pools · 1 / 6`;
+
+export const DOC_FILES: readonly StudioFile[] = [
+  { name: "tidal-pools.docx", meta: "240 KB" },
+  { name: "tidal-pools.md", meta: "4.1 KB" },
+  { name: "figures/shelf-01.jpg", meta: "88 KB" },
+];
+
+/** Page 2: the spreadsheet the paper stage has to hold. */
+export type SheetRow = {
+  id: string;
+  category: string;
+  budget: number;
+  actual: number;
+  variance: number;
+};
+
+export const SHEET = {
+  title: "Q3 Budget Review",
+  columns: ["Category", "Budget", "Actual", "Variance"],
+  rows: [
+    { id: "eng", category: "Engineering", budget: 420_000, actual: 438_200, variance: -18_200 },
+    { id: "design", category: "Design", budget: 180_000, actual: 164_500, variance: 15_500 },
+    { id: "research", category: "Research", budget: 260_000, actual: 271_900, variance: -11_900 },
+    { id: "ga", category: "G&A", budget: 140_000, actual: 128_400, variance: 11_600 },
+    { id: "marketing", category: "Marketing", budget: 210_000, actual: 226_800, variance: -16_800 },
+    { id: "support", category: "Support", budget: 90_000, actual: 84_200, variance: 5_800 },
+  ] satisfies readonly SheetRow[],
+  total: { category: "Total", budget: 1_300_000, actual: 1_314_000, variance: -14_000 },
+  summary: [
+    { id: "budget", label: "Budget", value: "$1.30M", sign: "flat" },
+    { id: "actual", label: "Actual", value: "$1.31M", sign: "flat" },
+    { id: "variance", label: "Variance", value: "-$14.0K", sign: "neg" },
+  ],
+  tabs: ["Budget", "Actuals", "Assumptions"],
+  fileMeta: ["XLSX", "3 sheets", "86 KB"],
+} as const;
+
+export const SHEET_SOURCE = `Category,Budget,Actual,Variance
+Engineering,420000,438200,-18200
+Design,180000,164500,15500
+Research,260000,271900,-11900
+G&A,140000,128400,11600
+Marketing,210000,226800,-16800
+Support,90000,84200,5800
+Total,1300000,1314000,-14000`;
+
+export const SHEET_FILES: readonly StudioFile[] = [
+  { name: "q3-budget.xlsx", meta: "86 KB" },
+  { name: "q3-budget.csv", meta: "1.8 KB" },
+  { name: "summary.md", meta: "0.9 KB" },
+];

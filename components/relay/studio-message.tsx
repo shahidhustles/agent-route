@@ -21,13 +21,28 @@ export function StudioSteps({ steps = STEPS }: { steps?: readonly StudioStep[] }
   );
 }
 
+/** Suggested next actions for the artifact above. Flat paper chips, one hairline each. */
+export function StudioFollowUps({ items }: { items: readonly string[] }) {
+  return (
+    <div aria-label="Suggested follow-ups" className="rs-followups" role="group">
+      {items.map((item) => (
+        <button className="rs-chip" key={item} type="button">
+          {item}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 export function StudioAssistantMessage({
   text,
   steps,
+  followUps,
   children,
 }: {
   text: string;
   steps?: readonly StudioStep[];
+  followUps?: readonly string[];
   /** The artifact card, which sits under the reply. */
   children?: ReactNode;
 }) {
@@ -36,6 +51,7 @@ export function StudioAssistantMessage({
       <p className="rs-assistant-text">{text}</p>
       <StudioSteps steps={steps} />
       {children ? <div className="rs-assistant-artifact">{children}</div> : null}
+      {followUps?.length ? <StudioFollowUps items={followUps} /> : null}
     </div>
   );
 }
