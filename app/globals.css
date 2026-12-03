@@ -4751,30 +4751,146 @@
   color: var(--studio-ink);
 }
 
-/* The filmstrip: a translucent rail of pages, with the open one marked in clay. */
-.rs-artifact-stage[data-stage="dark"] .rs-live-body ol > li > button {
-  border-color: rgb(255 255 255 / 0.14);
-  background: rgb(255 255 255 / 0.05);
-  color: var(--studio-dark-ink);
-  transition:
-    background-color 120ms ease,
-    border-color 120ms ease,
-    transform 120ms ease;
+/* The office preview predates the studio chrome: it asked for light-theme ink and light-theme stock
+   buttons, which leave a near-white chevron on a near-white fill once the stage goes dark. One token
+   pair, flipped by the stage underneath, styles its whole bar. */
+.rs-live-body {
+  --op-ink: var(--studio-ink);
+  --op-muted: var(--studio-muted);
+  --op-line: var(--studio-line-strong);
+  --op-surface: var(--studio-paper-2);
+  --op-hover: var(--studio-paper);
+}
+
+.rs-artifact-stage[data-stage="dark"] .rs-live-body {
+  --op-ink: var(--studio-dark-ink);
+  --op-muted: var(--studio-dark-muted);
+  /* 0.34 white clears 3:1 on the stage, so a button edge is a boundary and not a rumour. */
+  --op-line: rgb(255 255 255 / 0.34);
+  --op-surface: rgb(255 255 255 / 0.07);
+  --op-hover: rgb(255 255 255 / 0.13);
+}
+
+/* The legacy classes that carry colour: quiet labels, and the workbook's own tabs. */
+.rs-live-body .text-ash,
+.rs-live-body .tab {
+  color: var(--op-muted);
+}
+
+.rs-live-body .tab[aria-selected="true"] {
+  color: var(--op-ink);
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .rs-artifact-stage[data-stage="dark"] .rs-live-body ol > li > button:hover {
-    border-color: rgb(255 255 255 / 0.24);
-    background: rgb(255 255 255 / 0.09);
-    transform: translateY(-1px);
+  .rs-live-body .tab:hover {
+    color: var(--op-ink);
   }
 }
 
-/* The legacy markup marks the open slide with border-foreground + bg-muted. */
-.rs-artifact-stage[data-stage="dark"] .rs-live-body ol > li > button[class*="border-foreground"] {
+.op-meta {
+  color: var(--op-muted);
+  font-size: 12px;
+  letter-spacing: 0.01em;
+}
+
+/* The file bar's one action, and the retry on a failed preview. */
+.op-download,
+.op-button {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--op-line);
+  border-radius: var(--rs-radius-button);
+  background: var(--op-surface);
+  color: var(--op-ink);
+  font-size: 12.5px;
+  font-weight: 500;
+  text-decoration: none;
+  transition:
+    background-color 120ms var(--rs-ease),
+    border-color 120ms var(--rs-ease),
+    transform 120ms var(--rs-ease);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .op-download:hover,
+  .op-button:hover {
+    border-color: var(--studio-clay);
+    background: var(--op-hover);
+  }
+}
+
+.op-download:active,
+.op-button:active {
+  transform: scale(0.98);
+}
+
+/* Prev/next: the chevron is the loud thing in the button, never the fill. */
+.op-nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.op-nav-button {
+  display: inline-flex;
+  width: 28px;
+  height: 28px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--op-line);
+  border-radius: var(--rs-radius-button);
+  background: var(--op-surface);
+  color: var(--op-ink);
+  transition:
+    background-color 120ms var(--rs-ease),
+    border-color 120ms var(--rs-ease);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .op-nav-button:hover:not(:disabled) {
+    border-color: var(--studio-clay);
+    background: var(--op-hover);
+  }
+}
+
+.op-nav-button:disabled {
+  color: var(--op-muted);
+  opacity: 0.55;
+}
+
+.op-count {
+  min-width: 92px;
+  color: var(--op-muted);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+/* The filmstrip: a rail of pages, the open one marked in clay. The pages keep their own colour;
+   the marker does the telling, not a dimming veil. */
+.op-thumb {
+  display: block;
+  overflow: hidden;
+  border: 1px solid var(--op-line);
+  border-radius: var(--rs-radius-chip);
+  background: var(--op-surface);
+  transition: border-color 120ms var(--rs-ease);
+}
+
+.op-thumb[data-active="true"] {
   border-color: var(--studio-clay);
-  background: rgb(255 255 255 / 0.11);
-  box-shadow: inset 2px 0 0 var(--studio-clay);
+  box-shadow: 0 0 0 1px var(--studio-clay);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .op-thumb:hover {
+    border-color: var(--op-ink);
+  }
 }
 
 /* The nav row sits directly under the slide and shares its width, and the page

@@ -3,7 +3,7 @@
 import { ChevronLeftIcon, ChevronRightIcon, DownloadIcon } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 
 type Manifest = {
@@ -43,20 +43,20 @@ export function OfficePreview({ runId, name }: { runId: string; name: string }) 
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between gap-3">
-        <p className="min-w-0 truncate text-sm text-ash">
+        <p className="op-meta min-w-0 truncate">
           {name}
           {manifest ? ` · ${manifest.pages.length} ${label[manifest.kind]}${manifest.pages.length === 1 ? "" : "s"}` : ""}
         </p>
-        <a className={buttonVariants({ size: "sm", variant: "outline" })} download href={href}>
-            <DownloadIcon aria-hidden className="size-3.5" />
-            Download {name}
-          </a>
+        <a className="op-download" download href={href}>
+          <DownloadIcon aria-hidden size={13} />
+          Download {name}
+        </a>
       </div>
       {error ? (
         <div className="space-y-2 rounded-sm border border-fail p-3 text-sm text-fail" role="alert">
           <p>{error}</p>
           <p className="text-ash">The file itself is fine to download. Only the preview failed.</p>
-          <Button onClick={() => setAttempt(attempt + 1)} size="sm" type="button" variant="outline">
+          <Button className="op-button" onClick={() => setAttempt(attempt + 1)} size="sm" type="button" variant="outline">
             Try the preview again
           </Button>
         </div>
@@ -105,16 +105,16 @@ function Deck({ pages }: { pages: Manifest["pages"] }) {
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img alt={`Slide ${i + 1} of ${pages.length}`} className="block w-full" src={pages[i].page} />
       </div>
-      <div className="flex items-center justify-center gap-3 text-sm">
-        <Button aria-label="Previous slide" disabled={i === 0} onClick={() => go(-1)} size="sm" type="button" variant="outline">
-          <ChevronLeftIcon className="size-4" />
-        </Button>
-        <span className="tabular-nums">
+      <div className="op-nav">
+        <button aria-label="Previous slide" className="op-nav-button" disabled={i === 0} onClick={() => go(-1)} type="button">
+          <ChevronLeftIcon size={15} strokeWidth={2} />
+        </button>
+        <span className="op-count">
           Slide {i + 1} of {pages.length}
         </span>
-        <Button aria-label="Next slide" disabled={i === pages.length - 1} onClick={() => go(1)} size="sm" type="button" variant="outline">
-          <ChevronRightIcon className="size-4" />
-        </Button>
+        <button aria-label="Next slide" className="op-nav-button" disabled={i === pages.length - 1} onClick={() => go(1)} type="button">
+          <ChevronRightIcon size={15} strokeWidth={2} />
+        </button>
       </div>
       <Thumbs current={i} onPick={setI} pages={pages} />
     </div>
@@ -129,7 +129,8 @@ function Thumbs({ pages, current, onPick }: { pages: Manifest["pages"]; current:
           <button
             aria-current={n === current}
             aria-label={`Go to ${n + 1}`}
-            className={`block overflow-hidden border-2 ${n === current ? "border-ink" : "border-transparent hover:border-concrete"}`}
+            className="op-thumb"
+            data-active={n === current}
             onClick={() => onPick(n)}
             type="button"
           >
