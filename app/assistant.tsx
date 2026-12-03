@@ -24,6 +24,7 @@ import {
   useRef,
   useEffect,
   useMemo,
+  useCallback,
   createContext,
   useContext,
   type ReactNode,
@@ -94,7 +95,7 @@ import {
 } from "@/lib/api";
 import { chatMeta, type ChatMeta, type ArtifactSelection } from "@/lib/chat-meta";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { csvSizeError } from "@/lib/route-state";
+import { csvSizeError, liveRun } from "@/lib/route-state";
 import { createThreadListAdapter, type Db } from "@/lib/persistence/conversations";
 import { useSupabaseAdapters } from "@/lib/persistence/history";
 import { saveRun, saveVerdict } from "@/lib/persistence/runs";
@@ -531,10 +532,38 @@ function AssistantMessage() {
       clearTimeout(timer);
     };
   }, [runId, knownStatus]);
-  const run = recovered ?? meta.run;
+  const run = liveRun(meta.run, recovered, runId);
   const effectiveMeta: ChatMeta = run ? { ...meta, run } : meta;
-  // No auto-open: a finished run leaves the card in the chat, and the card is the only door into
-  // the artifact window.
+  const open = useCallback(
+    (r: NonNullable<ChatMeta["run"]>) => {
+      if (!r.artifact) return;
+      openArtifact({
+        artifact: r.artifact,
+        title: artifactTitle(r.artifact),
+        docxHref: `/api/py/runs/${r.id}/docx`,
+        runId: r.id,
+        status: runStatus(r.status),
+        detail: r.result?.detail,
+        model: r.model,
+        cost: r.result?.cost_usd,
+        wall: r.result?.wall_s,
+      });
+    },
+    [openArtifact],
+  );
+  // A run that finishes while you are watching opens its artifact. One that was already finished when
+  // the thread loaded stays closed, so reopening an old chat does not throw a window at you.
+  const watched = useRef(false);
+  const openedFor = useRef<string | null>(null);
+  useEffect(() => {
+    if (running || run?.status === "running") watched.current = true;
+  }, [running, run?.status]);
+  useEffect(() => {
+    if (!watched.current || !run || run.status === "running" || !run.artifact) return;
+    if (openedFor.current === run.id) return;
+    openedFor.current = run.id;
+    open(run);
+  }, [run, open]);
   const tools = content.filter((p) => p.type === "tool-call");
   const artifact = run?.artifact;
   return (
@@ -574,19 +603,7 @@ function AssistantMessage() {
       ) : artifact && run ? (
         <ArtifactPreviewCard
           meta={artifactMeta(artifact).join(" · ")}
-          onOpen={() =>
-            openArtifact({
-              artifact,
-              title: artifactTitle(artifact),
-              docxHref: `/api/py/runs/${run.id}/docx`,
-              runId: run.id,
-              status: runStatus(run.status),
-              detail: run.result?.detail,
-              model: run.model,
-              cost: run.result?.cost_usd,
-              wall: run.result?.wall_s,
-            })
-          }
+          onOpen={() => open(run)}
           status={run.status === "failed" || run.status === "error" ? "failed" : "ready"}
           thumb={thumbForAgent(run.agent)}
           title={artifactTitle(artifact)}

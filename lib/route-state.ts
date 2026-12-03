@@ -28,3 +28,18 @@ export function nextTab(key: string, index: number, count: number): number | nul
   if (key === "End") return count - 1;
   return null;
 }
+
+/**
+ * The run a finished message should show. The polled snapshot only fills a gap; it never overrides
+ * metadata that already knows the run finished, or a poll taken mid-run would leave the card stuck in
+ * its streaming state, with no way to open the artifact.
+ */
+export function liveRun<T extends { id: string; status: string }>(
+  metaRun: T | undefined,
+  recovered: T | null,
+  runId: string | undefined,
+): T | undefined {
+  const same = recovered !== null && (runId === undefined || recovered.id === runId);
+  const gap = metaRun === undefined || metaRun.status === "running";
+  return same && gap ? recovered : metaRun;
+}

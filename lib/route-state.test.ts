@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { CSV_LIMIT_BYTES, csvSizeError, isStale, isTooLong, nextTab } from "./route-state";
+import { CSV_LIMIT_BYTES, csvSizeError, isStale, isTooLong, liveRun, nextTab } from "./route-state";
 
 const route = { task: { text: "Write a Python function add(a,b)." } };
 
@@ -37,5 +37,22 @@ describe("tablist keys", () => {
     expect(nextTab("Home", 2, 3)).toBe(0);
     expect(nextTab("End", 0, 3)).toBe(2);
     expect(nextTab("Enter", 0, 3)).toBeNull();
+  });
+});
+
+describe("the run a message shows", () => {
+  const run = (id: string, status: string) => ({ id, status });
+  test("a poll taken mid-run never overrides metadata that knows it finished", () => {
+    expect(liveRun(run("r1", "passed"), run("r1", "running"), "r1")).toEqual(run("r1", "passed"));
+  });
+  test("a poll that saw the finish fills in while the metadata still says running", () => {
+    expect(liveRun(run("r1", "running"), run("r1", "passed"), "r1")).toEqual(run("r1", "passed"));
+  });
+  test("a poll from another run is ignored", () => {
+    expect(liveRun(run("r2", "passed"), run("r1", "passed"), "r2")).toEqual(run("r2", "passed"));
+  });
+  test("a message with no run uses what the poll found", () => {
+    expect(liveRun(undefined, run("r1", "passed"), "r1")).toEqual(run("r1", "passed"));
+    expect(liveRun(undefined, null, "r1")).toBeUndefined();
   });
 });
