@@ -20,7 +20,7 @@ export type ArtifactPreviewCardProps = {
   status?: ArtifactCardStatus;
   /** Replaces the meta line while streaming, e.g. `Writing 4 of 8 slides`. */
   progressLabel?: string;
-  /** 0–1. Drives the clay bar under a streaming card. */
+  /** 0-1. Drives the clay bar under a streaming card. */
   progress?: number;
   /** Opens the artifact window. The design preview omits it and stays inert. */
   onOpen?: () => void;

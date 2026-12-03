@@ -336,57 +336,75 @@
 .account-text span {
   font-weight: 500;
 }
+/* The first surface anyone sees. It carries the same paper, serif and hairline
+   as the studio, so signing in does not feel like a different product. */
 .auth-screen {
   min-height: 100dvh;
   display: grid;
   place-items: center;
   padding: 24px;
-  background: #fff;
-  color: #202020;
-  font-family: var(--font-sans);
+  background: var(--studio-bg);
+  color: var(--studio-ink);
+  font-family: var(--studio-ui);
 }
 .auth-card {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 14px;
+  align-items: flex-start;
+  gap: 12px;
   width: 100%;
-  max-width: 380px;
-  text-align: center;
+  max-width: 400px;
+  padding: 34px 32px 30px;
+  border: 1px solid var(--studio-line);
+  border-radius: 14px;
+  background: var(--studio-paper);
+  box-shadow: var(--studio-shadow-card);
+  text-align: left;
 }
 .auth-card h1 {
-  font-size: 26px;
-  font-weight: 600;
-  letter-spacing: -0.6px;
+  margin-top: 10px;
+  font-family: var(--studio-display);
+  font-size: 31px;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+  line-height: 1.15;
 }
 .auth-card p {
-  font-size: 15px;
+  max-width: 34ch;
+  font-size: 14.5px;
   line-height: 1.6;
-  color: #5d5d5d;
+  color: var(--studio-muted);
 }
 .auth-card pre {
   width: 100%;
   overflow-x: auto;
   padding: 12px 14px;
-  border-radius: 12px;
-  background: #f9f9f9;
+  border-radius: 8px;
+  background: var(--studio-paper-2);
   font-size: 12.5px;
   text-align: left;
 }
 .auth-card code {
-  font-size: 13px;
-  background: #f4f4f4;
+  font-family: var(--studio-mono);
+  font-size: 12.5px;
+  background: var(--studio-paper-2);
   padding: 1px 5px;
-  border-radius: 5px;
+  border-radius: 4px;
 }
 .auth-google {
   width: 100%;
-  margin-top: 8px;
-  border-radius: 999px;
+  height: 42px;
+  margin-top: 14px;
+  border: 1px solid var(--studio-line);
+  border-radius: 8px;
+  background: var(--studio-paper);
+  font-size: 14px;
+  color: var(--studio-ink);
 }
 .auth-card .auth-error {
   font-size: 13px;
-  color: #b42318;
+  line-height: 1.5;
+  color: var(--studio-clay);
 }
 .chat-main {
   flex: 1;
@@ -1043,11 +1061,15 @@
   --studio-paper: #fffdf8;
   --studio-paper-2: #f9f6ee;
   --studio-ink: #1f1d19;
-  --studio-muted: #756f63;
-  --studio-faint: #a39c8d;
+  /* Two quiet tones, both above 4.5:1 on bg, sidebar, paper and paper-2. The old
+     faint (2.7:1) carried real text: file facts, timestamps, labels. Hierarchy
+     now comes from size and tracking, not from washing the ink out. */
+  --studio-muted: #655f52;
+  --studio-faint: #6d675a;
   --studio-line: #ded6c6;
   --studio-line-strong: #cfc5b2;
   --studio-clay: #b9553a;
+  --studio-clay-ink: #9f462c;
   --studio-clay-soft: #f2ddd4;
   --studio-sage: #6c7358;
   --studio-stage: #e7e1d4;
@@ -1069,6 +1091,13 @@
      late, so a 140ms change reads as hesitation. These leave the gate fast. */
   --rs-ease: cubic-bezier(0.23, 1, 0.32, 1);
   --rs-ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+
+  /* One radius scale, by role: 3-4 chips and thumbs, 6 inline buttons, 8 fields and
+     auth, 14 cards and pages, 22 the composer, 999 pills and avatars. */
+  --rs-radius-chip: 3px;
+  --rs-radius-button: 6px;
+  --rs-radius-field: 8px;
+  --rs-radius-card: 14px;
 
   color: var(--studio-ink);
   font-family: var(--studio-ui);
@@ -1827,7 +1856,9 @@
   padding: 4px 6px;
   border-radius: 3px;
   background: var(--studio-clay-soft);
-  color: var(--studio-clay);
+  /* The accent at full strength only reaches 3.6:1 on its own tint. This is the
+     same hue, dark enough to read at 9.5px. */
+  color: var(--studio-clay-ink);
   font-family: var(--studio-mono);
   font-size: 9.5px;
   font-weight: 500;
@@ -1947,13 +1978,6 @@
   font-size: 10px;
   letter-spacing: 0.02em;
   color: var(--studio-muted);
-}
-
-.rs-version-dot {
-  width: 5px;
-  height: 5px;
-  border-radius: 999px;
-  background: var(--studio-sage);
 }
 
 .rs-artifact-stage {
@@ -3064,14 +3088,6 @@
   font-size: 10.5px;
   letter-spacing: 0.02em;
   color: #e8e4da;
-}
-
-.rs-code-tab-dot {
-  width: 5px;
-  height: 5px;
-  flex: none;
-  border-radius: 999px;
-  background: var(--studio-clay);
 }
 
 .rs-code-readonly {
@@ -4913,4 +4929,24 @@
   .rs-before-skeleton-pills > span {
     animation: none;
   }
+}
+
+/* The sidebar is empty on a first run. Say what will appear, not just that
+   nothing has. */
+.rs-live .rs-empty {
+  padding: 2px 8px 0;
+}
+
+.rs-live .rs-empty p {
+  font-size: 13px;
+  line-height: 1.3;
+  color: var(--studio-ink);
+}
+
+.rs-live .rs-empty span {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--studio-muted);
 }

@@ -89,10 +89,7 @@ export function CodeViewer({
     <div className="rs-code-stage">
       <div className="rs-code-window">
         <div className="rs-code-tabs">
-          <span className="rs-code-tab">
-            <span aria-hidden="true" className="rs-code-tab-dot" />
-            {file}
-          </span>
+          <span className="rs-code-tab">{file}</span>
           <span className="rs-code-readonly">Read-only</span>
         </div>
         <div className="rs-code-scroll">

@@ -53,7 +53,7 @@ export function LiveArtifactPanel({
       status={{
         left: `${AGENT_LABEL[artifact.agent]} · ${model}`,
         center: count,
-        right: [cost ?? "No cost", selection.wall ? `${selection.wall.toFixed(1)} s` : "—"],
+        right: [cost ?? "No cost", selection.wall ? `${selection.wall.toFixed(1)} s` : "-"],
         live: !failed,
       }}
       tab={tab}

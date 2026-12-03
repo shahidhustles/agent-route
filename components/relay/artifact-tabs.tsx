@@ -32,10 +32,7 @@ export function ArtifactTabs({
           </button>
         ))}
       </div>
-      <span className="rs-version">
-        <span aria-hidden="true" className="rs-version-dot" />
-        {version}
-      </span>
+      <span className="rs-version">{version}</span>
     </div>
   );
 }

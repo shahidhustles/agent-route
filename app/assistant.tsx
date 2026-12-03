@@ -360,7 +360,14 @@ function ChatShell({
         </button>
         <div className="sidebar-chats">
           <p className="section-label">Chats</p>
-          {hasChats ? <ThreadListItems /> : <p className="section-label">No chats yet</p>}
+          {hasChats ? (
+            <ThreadListItems />
+          ) : (
+            <div className="rs-empty">
+              <p>Nothing here yet</p>
+              <span>Your threads land in this column once you start one.</span>
+            </div>
+          )}
         </div>
         <SpendSetting status={status} refresh={refreshStatus} />
         {footer}

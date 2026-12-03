@@ -69,10 +69,7 @@ export function MobileSheet({
               </button>
             ))}
           </div>
-          <span className="rs-version">
-            <span aria-hidden="true" className="rs-version-dot" />
-            v1 · saved
-          </span>
+          <span className="rs-version">v1 · saved</span>
         </div>
 
         <div className="rs-sheet-stage">

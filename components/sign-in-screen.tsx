@@ -47,7 +47,7 @@ export function SignInScreen() {
   };
 
   return (
-    <main className="auth-screen">
+    <main className="auth-screen relay-studio">
       <div className="auth-card">
         <RelayLogo size={40} />
         <h1>Sign in to Relay</h1>
