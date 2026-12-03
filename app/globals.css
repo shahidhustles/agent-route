@@ -223,9 +223,11 @@
   font-size: 14px;
   text-align: left;
 }
-.nav-button:hover,
-.icon-button:hover {
-  background: #ececec;
+@media (hover: hover) and (pointer: fine) {
+  .nav-button:hover,
+  .icon-button:hover {
+    background: #ececec;
+  }
 }
 .sidebar-chats {
   flex: 1;
@@ -275,8 +277,10 @@
   text-align: left;
   color: #181818;
 }
-.spend-line:hover {
-  background: #ececec;
+@media (hover: hover) and (pointer: fine) {
+  .spend-line:hover {
+    background: #ececec;
+  }
 }
 .spend-line-hint {
   color: #a1a1a1;
@@ -881,8 +885,10 @@
   border-radius: 8px;
   font-size: 14px;
 }
-.recorded-list button:hover {
-  background: #f5f5f5;
+@media (hover: hover) and (pointer: fine) {
+  .recorded-list button:hover {
+    background: #f5f5f5;
+  }
 }
 .recorded-list button span:first-of-type {
   flex: 1;
@@ -1059,6 +1065,11 @@
   --studio-ui: var(--font-chat), Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
   --studio-mono: var(--font-mono-artifact), ui-monospace, SFMono-Regular, Menlo, monospace;
 
+  /* One motion family. The stock easings are too weak: they start slow and settle
+     late, so a 140ms change reads as hesitation. These leave the gate fast. */
+  --rs-ease: cubic-bezier(0.23, 1, 0.32, 1);
+  --rs-ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+
   color: var(--studio-ink);
   font-family: var(--studio-ui);
   font-size: 15px;
@@ -1139,8 +1150,10 @@
   transition: color 120ms ease;
 }
 
-.rs-nav-item:hover {
-  background: rgb(255 253 248 / 0.55);
+@media (hover: hover) and (pointer: fine) {
+  .rs-nav-item:hover {
+    background: rgb(255 253 248 / 0.55);
+  }
 }
 
 .rs-new-chat {
@@ -1163,9 +1176,11 @@
     background-color 120ms ease;
 }
 
-.rs-new-chat:hover {
-  border-color: var(--studio-line-strong);
-  background: #fff;
+@media (hover: hover) and (pointer: fine) {
+  .rs-new-chat:hover {
+    border-color: var(--studio-line-strong);
+    background: #fff;
+  }
 }
 
 .rs-new-chat svg {
@@ -1215,8 +1230,10 @@
   transition: background-color 120ms ease;
 }
 
-.rs-chat-row:hover {
-  background: rgb(255 253 248 / 0.5);
+@media (hover: hover) and (pointer: fine) {
+  .rs-chat-row:hover {
+    background: rgb(255 253 248 / 0.5);
+  }
 }
 
 .rs-chat-row > span {
@@ -1241,8 +1258,10 @@
   box-shadow: 0 1px 0 rgb(31 29 25 / 0.03);
 }
 
-.rs-chat-row[data-active="true"]:hover {
-  background: var(--studio-paper);
+@media (hover: hover) and (pointer: fine) {
+  .rs-chat-row[data-active="true"]:hover {
+    background: var(--studio-paper);
+  }
 }
 
 .rs-chat-row[data-active="true"] > span {
@@ -1518,9 +1537,11 @@
     color 120ms ease;
 }
 
-.rs-chip:hover {
-  border-color: var(--studio-line-strong);
-  color: var(--studio-ink);
+@media (hover: hover) and (pointer: fine) {
+  .rs-chip:hover {
+    border-color: var(--studio-line-strong);
+    color: var(--studio-ink);
+  }
 }
 
 /* --- Artifact card -------------------------------------------------------- */
@@ -1541,9 +1562,11 @@
     transform 140ms ease;
 }
 
-.rs-card:hover {
-  border-color: var(--studio-line-strong);
-  transform: translateY(-1px);
+@media (hover: hover) and (pointer: fine) {
+  .rs-card:hover {
+    border-color: var(--studio-line-strong);
+    transform: translateY(-1px);
+  }
 }
 
 .rs-card:active {
@@ -1628,8 +1651,10 @@
   transition: color 140ms ease;
 }
 
-.rs-card:hover .rs-card-arrow {
-  color: var(--studio-clay);
+@media (hover: hover) and (pointer: fine) {
+  .rs-card:hover .rs-card-arrow {
+    color: var(--studio-clay);
+  }
 }
 
 /* --- Composer ------------------------------------------------------------- */
@@ -1692,8 +1717,10 @@
   transition: background-color 120ms ease;
 }
 
-.rs-agent-toggle:hover {
-  background: var(--studio-paper-2);
+@media (hover: hover) and (pointer: fine) {
+  .rs-agent-toggle:hover {
+    background: var(--studio-paper-2);
+  }
 }
 
 .rs-toggle-track {
@@ -1736,8 +1763,10 @@
   color: var(--studio-muted);
 }
 
-.rs-model:hover {
-  background: var(--studio-paper-2);
+@media (hover: hover) and (pointer: fine) {
+  .rs-model:hover {
+    background: var(--studio-paper-2);
+  }
 }
 
 .rs-model svg {
@@ -1756,8 +1785,10 @@
   transition: background-color 140ms ease;
 }
 
-.rs-send:hover {
-  background: #a94a31;
+@media (hover: hover) and (pointer: fine) {
+  .rs-send:hover {
+    background: #a94a31;
+  }
 }
 
 .rs-composer-note {
@@ -1853,9 +1884,11 @@
     color 120ms ease;
 }
 
-.rs-action:hover {
-  background: var(--studio-paper-2);
-  color: var(--studio-ink);
+@media (hover: hover) and (pointer: fine) {
+  .rs-action:hover {
+    background: var(--studio-paper-2);
+    color: var(--studio-ink);
+  }
 }
 
 .rs-tabbar {
@@ -1884,8 +1917,10 @@
   transition: color 120ms ease;
 }
 
-.rs-tab:hover {
-  color: var(--studio-ink);
+@media (hover: hover) and (pointer: fine) {
+  .rs-tab:hover {
+    color: var(--studio-ink);
+  }
 }
 
 .rs-tab[aria-selected="true"] {
@@ -1995,8 +2030,10 @@
   transition: border-color 140ms ease;
 }
 
-.rs-film-button:hover .rs-film-thumb {
-  border-color: var(--studio-dark-muted);
+@media (hover: hover) and (pointer: fine) {
+  .rs-film-button:hover .rs-film-thumb {
+    border-color: var(--studio-dark-muted);
+  }
 }
 
 .rs-film-item[data-active="true"] .rs-film-thumb {
@@ -2142,9 +2179,11 @@
     transform 140ms ease;
 }
 
-.rs-present:hover {
-  background: #fff;
-  transform: translateY(-1px);
+@media (hover: hover) and (pointer: fine) {
+  .rs-present:hover {
+    background: #fff;
+    transform: translateY(-1px);
+  }
 }
 
 /* --- Source and files panes ---------------------------------------------- */
@@ -2185,8 +2224,10 @@
   color: var(--studio-dark-ink);
 }
 
-.rs-files > li:hover {
-  background: var(--studio-dark-2);
+@media (hover: hover) and (pointer: fine) {
+  .rs-files > li:hover {
+    background: var(--studio-dark-2);
+  }
 }
 
 .rs-files-meta {
@@ -2387,8 +2428,10 @@
   color: var(--studio-ink);
 }
 
-.rs-artifact-stage[data-stage="paper"] .rs-files > li:hover {
-  background: var(--studio-paper);
+@media (hover: hover) and (pointer: fine) {
+  .rs-artifact-stage[data-stage="paper"] .rs-files > li:hover {
+    background: var(--studio-paper);
+  }
 }
 
 /* --- Document stage ------------------------------------------------------- */
@@ -2789,8 +2832,10 @@
   transition: color 120ms ease;
 }
 
-.rs-sheet-tab:hover {
-  color: var(--studio-ink);
+@media (hover: hover) and (pointer: fine) {
+  .rs-sheet-tab:hover {
+    color: var(--studio-ink);
+  }
 }
 
 .rs-sheet-tab[aria-selected="true"] {
@@ -3475,8 +3520,10 @@
   transition: border-color 120ms ease;
 }
 
-.rs-scene-reset:hover {
-  border-color: var(--studio-dark-muted);
+@media (hover: hover) and (pointer: fine) {
+  .rs-scene-reset:hover {
+    border-color: var(--studio-dark-muted);
+  }
 }
 
 .rs-scene-gizmo {
@@ -3545,9 +3592,12 @@
 
 .rs-card-progress > span {
   display: block;
+  width: 100%;
   height: 100%;
   background: var(--studio-clay);
   border-radius: 0 2px 2px 0;
+  transform-origin: left center;
+  transition: transform 320ms var(--rs-ease);
 }
 
 .rs-card[data-status="streaming"] .rs-card-thumb::after {
@@ -3987,8 +4037,10 @@
   transition: color 120ms ease;
 }
 
-.rs-sheet-action:hover {
-  color: var(--studio-ink);
+@media (hover: hover) and (pointer: fine) {
+  .rs-sheet-action:hover {
+    color: var(--studio-ink);
+  }
 }
 
 .rs-sheet-action:active {
@@ -4152,8 +4204,10 @@
   transition: background 120ms ease;
 }
 
-.rs-failure-primary:hover {
-  background: #a94c33;
+@media (hover: hover) and (pointer: fine) {
+  .rs-failure-primary:hover {
+    background: #a94c33;
+  }
 }
 
 .rs-failure-link {
@@ -4165,8 +4219,10 @@
   transition: color 120ms ease;
 }
 
-.rs-failure-link:hover {
-  color: var(--studio-clay);
+@media (hover: hover) and (pointer: fine) {
+  .rs-failure-link:hover {
+    color: var(--studio-clay);
+  }
 }
 
 /* ---------------------------------------------------------------------------
@@ -4227,9 +4283,11 @@
   margin-top: 6px;
 }
 
-.rs-live .nav-button:hover {
-  background: var(--studio-paper-2);
-  border-color: var(--studio-line-strong);
+@media (hover: hover) and (pointer: fine) {
+  .rs-live .nav-button:hover {
+    background: var(--studio-paper-2);
+    border-color: var(--studio-line-strong);
+  }
 }
 
 .rs-live .nav-button svg {
@@ -4254,8 +4312,10 @@
   border-radius: 7px;
 }
 
-.rs-live [data-slot="aui_thread-list-item"]:hover {
-  background: var(--studio-paper-2);
+@media (hover: hover) and (pointer: fine) {
+  .rs-live [data-slot="aui_thread-list-item"]:hover {
+    background: var(--studio-paper-2);
+  }
 }
 
 .rs-live [data-slot="aui_thread-list-item"][data-active] {
@@ -4315,9 +4375,11 @@
   color: var(--studio-muted);
 }
 
-.rs-live .icon-button:hover {
-  background: var(--studio-paper-2);
-  color: var(--studio-ink);
+@media (hover: hover) and (pointer: fine) {
+  .rs-live .icon-button:hover {
+    background: var(--studio-paper-2);
+    color: var(--studio-ink);
+  }
 }
 
 @media (min-width: 768px) {
@@ -4460,8 +4522,10 @@
   color: var(--studio-paper);
 }
 
-.rs-live .send-button:hover {
-  background: #a94c33;
+@media (hover: hover) and (pointer: fine) {
+  .rs-live .send-button:hover {
+    background: #a94c33;
+  }
 }
 
 .rs-live .reply-actions {
@@ -4474,8 +4538,10 @@
   color: var(--studio-faint);
 }
 
-.rs-live .reply-actions .icon-button:hover {
-  color: var(--studio-ink);
+@media (hover: hover) and (pointer: fine) {
+  .rs-live .reply-actions .icon-button:hover {
+    color: var(--studio-ink);
+  }
 }
 
 .rs-live .run-status {
@@ -4664,10 +4730,12 @@
     transform 120ms ease;
 }
 
-.rs-artifact-stage[data-stage="dark"] .rs-live-body ol > li > button:hover {
-  border-color: rgb(255 255 255 / 0.24);
-  background: rgb(255 255 255 / 0.09);
-  transform: translateY(-1px);
+@media (hover: hover) and (pointer: fine) {
+  .rs-artifact-stage[data-stage="dark"] .rs-live-body ol > li > button:hover {
+    border-color: rgb(255 255 255 / 0.24);
+    background: rgb(255 255 255 / 0.09);
+    transform: translateY(-1px);
+  }
 }
 
 /* The legacy markup marks the open slide with border-foreground + bg-muted. */
@@ -4693,8 +4761,10 @@
   letter-spacing: 0.01em;
 }
 
-.rs-artifact-stage[data-stage="dark"] .rs-live-body .btn-ghost:hover:not(:disabled) {
-  color: var(--studio-dark-ink);
+@media (hover: hover) and (pointer: fine) {
+  .rs-artifact-stage[data-stage="dark"] .rs-live-body .btn-ghost:hover:not(:disabled) {
+    color: var(--studio-dark-ink);
+  }
 }
 
 .rs-artifact-stage[data-stage="dark"] .rs-live-body .btn-ghost:disabled {
@@ -4705,4 +4775,142 @@
    instead: a short deck shows every slide, a long one scrolls in place. */
 .rs-artifact-stage[data-stage="dark"] .rs-live-body ol {
   max-height: calc(100dvh - 280px);
+}
+
+/* ---------------------------------------------------------------------------
+   Interaction. Press feedback, one motion curve, and the one entrance that
+   needs it. Hover lives behind a fine-pointer query above; this layer applies
+   everywhere.
+--------------------------------------------------------------------------- */
+
+/* Nothing here changes a layout box: transform and color only. */
+.rs-nav-item,
+.rs-new-chat,
+.rs-chat-row,
+.rs-tab,
+.rs-sheet-tab,
+.rs-sheet-action {
+  transition:
+    background-color 120ms var(--rs-ease),
+    border-color 120ms var(--rs-ease),
+    color 120ms var(--rs-ease),
+    transform 120ms var(--rs-ease);
+}
+
+.rs-chip,
+.rs-card,
+.rs-action,
+.rs-present,
+.rs-scene-reset,
+.rs-failure-primary,
+.rs-failure-link {
+  transition:
+    background-color 140ms var(--rs-ease),
+    border-color 140ms var(--rs-ease),
+    color 140ms var(--rs-ease),
+    box-shadow 140ms var(--rs-ease),
+    transform 140ms var(--rs-ease);
+}
+
+.rs-send,
+.rs-live .send-button,
+.rs-live .icon-button,
+.rs-live .nav-button,
+.rs-live .reply-actions .icon-button {
+  transition:
+    background-color 140ms var(--rs-ease),
+    color 140ms var(--rs-ease),
+    transform 140ms var(--rs-ease);
+}
+
+/* A control that does not move under the finger reads as a picture. */
+.rs-nav-item:active,
+.rs-new-chat:active,
+.rs-chat-row:active {
+  transform: scale(0.99);
+}
+
+.rs-chip:active,
+.rs-tab:active,
+.rs-sheet-tab:active,
+.rs-sheet-action:active,
+.rs-failure-link:active {
+  transform: scale(0.96);
+}
+
+.rs-card:active {
+  transform: translateY(0) scale(0.995);
+}
+
+.rs-action:active,
+.rs-send:active,
+.rs-present:active,
+.rs-scene-reset:active,
+.rs-film-button:active,
+.rs-live .send-button:active,
+.rs-live .reply-actions .icon-button:active {
+  transform: scale(0.92);
+}
+
+.rs-live .icon-button:active {
+  transform: scale(0.92);
+}
+
+.rs-live .nav-button:active,
+.rs-failure-primary:active {
+  transform: scale(0.97);
+}
+
+/* The window arrives instead of appearing. A panel this large showing up in one
+   frame reads as a glitch, so it fades in from its own edge. */
+.rs-live .rs-artifact-slot {
+  transform-origin: right center;
+  transition:
+    opacity 200ms var(--rs-ease),
+    transform 200ms var(--rs-ease);
+}
+
+@starting-style {
+  .rs-live .rs-artifact-slot {
+    opacity: 0;
+    transform: translateX(10px);
+  }
+}
+
+/* Reduced motion keeps the color changes that carry meaning and drops the
+   movement: no lift, no press scale, no slide. */
+@media (prefers-reduced-motion: reduce) {
+  .relay-studio :is(.rs-nav-item, .rs-new-chat, .rs-chat-row, .rs-chip, .rs-card, .rs-action, .rs-send, .rs-tab, .rs-sheet-tab, .rs-sheet-action, .rs-present, .rs-scene-reset, .rs-failure-primary, .rs-failure-link):active {
+    transform: none;
+  }
+
+  .relay-studio .rs-card:hover {
+    transform: none;
+  }
+
+  .rs-live .rs-artifact-slot {
+    transition: opacity 140ms ease;
+  }
+
+  @starting-style {
+    .rs-live .rs-artifact-slot {
+      transform: none;
+    }
+  }
+}
+
+/* A send control that cannot send must not look like it can. Quiet, but the
+   arrow stays legible: an icon that vanishes reads as a broken control. */
+.rs-live .send-button:disabled {
+  background: var(--studio-paper-2);
+  color: var(--studio-muted);
+  box-shadow: inset 0 0 0 1px var(--studio-line);
+}
+
+/* The skeleton previews breathe; that is decoration, and it stops on request. */
+@media (prefers-reduced-motion: reduce) {
+  .rs-before-skeleton,
+  .rs-before-skeleton-pills > span {
+    animation: none;
+  }
 }
