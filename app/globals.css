@@ -22,6 +22,7 @@
   --font-sans: var(--font-chat), Arial, sans-serif;
   --font-serif: var(--font-chat), Arial, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-sans: var(--font-chat), Figtree, system-ui, -apple-system, "Segoe UI", sans-serif;
 
   --shadow-subtle: 0 0 0 0.5px #e5e5e5;
   --shadow-sm:
@@ -362,11 +363,11 @@
   text-align: left;
 }
 .auth-card h1 {
-  margin-top: 10px;
+  margin-top: 12px;
   font-family: var(--studio-display);
-  font-size: 31px;
-  font-weight: 500;
-  letter-spacing: -0.015em;
+  font-size: 40px;
+  font-weight: 300;
+  letter-spacing: -0.01em;
   line-height: 1.15;
 }
 .auth-card p {
@@ -385,7 +386,7 @@
   text-align: left;
 }
 .auth-card code {
-  font-family: var(--studio-mono);
+  font-family: var(--studio-code);
   font-size: 12.5px;
   background: var(--studio-paper-2);
   padding: 1px 5px;
@@ -1083,9 +1084,10 @@
   --studio-shadow-composer: 0 1px 0 rgb(31 29 25 / 0.03), 0 18px 50px -30px rgb(31 29 25 / 0.25);
 
   /* Newsreader for display, Inter for UI, JetBrains Mono for metadata. */
-  --studio-display: var(--font-display), "Newsreader", Georgia, "Times New Roman", serif;
-  --studio-ui: var(--font-chat), Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --studio-mono: var(--font-mono-artifact), ui-monospace, SFMono-Regular, Menlo, monospace;
+  --studio-display: var(--font-display), "Source Serif 4", Georgia, "Times New Roman", serif;
+  --studio-ui: var(--font-chat), Figtree, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --studio-meta: var(--font-chat), Figtree, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --studio-code: var(--font-mono-artifact), ui-monospace, SFMono-Regular, Menlo, monospace;
 
   /* One motion family. The stock easings are too weak: they start slow and settle
      late, so a 140ms change reads as hesitation. These leave the gate fast. */
@@ -1164,10 +1166,10 @@
   display: flex;
   align-items: center;
   gap: 9px;
-  height: 32px;
+  height: 33px;
   padding: 0 8px;
   border-radius: 6px;
-  font-size: 13px;
+  font-size: 13.5px;
   color: var(--studio-ink);
   text-align: left;
   transition: background-color 120ms ease;
@@ -1190,14 +1192,14 @@
   align-items: center;
   gap: 8px;
   width: 100%;
-  height: 34px;
+  height: 36px;
   padding: 0 10px;
   margin-bottom: 6px;
   border: 1px solid var(--studio-line);
   border-radius: 6px;
   background: var(--studio-paper);
   box-shadow: 0 1px 0 rgb(31 29 25 / 0.03);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 500;
   color: var(--studio-ink);
   transition:
@@ -1219,13 +1221,12 @@
 
 .rs-label {
   padding: 0 8px 7px;
-  font-family: var(--studio-mono);
-  font-size: 10.5px;
+  font-family: var(--studio-meta);
+  font-size: 12px;
   font-weight: 500;
-  letter-spacing: 0.07em;
-  line-height: 1;
-  text-transform: uppercase;
-  color: var(--studio-faint);
+  letter-spacing: 0;
+  line-height: 1.4;
+  color: var(--studio-muted);
 }
 
 .rs-label-flush {
@@ -1250,10 +1251,10 @@
   align-items: center;
   gap: 8px;
   width: 100%;
-  height: 32px;
+  height: 33px;
   padding: 0 8px;
   border-radius: 6px;
-  font-size: 13px;
+  font-size: 13.5px;
   text-align: left;
   color: var(--studio-muted);
   transition: background-color 120ms ease;
@@ -1276,8 +1277,8 @@
 
 .rs-chat-row > time {
   flex: none;
-  font-family: var(--studio-mono);
-  font-size: 10px;
+  font-family: var(--studio-meta);
+  font-size: 11px;
   color: var(--studio-faint);
 }
 
@@ -1315,9 +1316,10 @@
 
 .rs-spend-value {
   margin-left: auto;
-  font-family: var(--studio-mono);
-  font-size: 10.5px;
-  letter-spacing: 0.02em;
+  font-family: var(--studio-meta);
+  font-size: 11.5px;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
   color: var(--studio-muted);
 }
 
@@ -1372,10 +1374,10 @@
 }
 
 .rs-account-mail {
-  font-family: var(--studio-mono);
-  font-size: 10px;
-  line-height: 1.1;
-  letter-spacing: 0.01em;
+  font-family: var(--studio-meta);
+  font-size: 11.5px;
+  line-height: 1.2;
+  letter-spacing: 0;
   color: var(--studio-faint);
 }
 
@@ -1530,14 +1532,13 @@
 
 .rs-step-label {
   flex: none;
-  width: 44px;
+  width: 46px;
   padding-top: 1px;
-  font-family: var(--studio-mono);
-  font-size: 10px;
+  font-family: var(--studio-meta);
+  font-size: 11.5px;
   line-height: 1.4;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
-  color: var(--studio-faint);
+  letter-spacing: 0;
+  color: var(--studio-muted);
 }
 
 .rs-step-text {
@@ -1559,7 +1560,7 @@
   border: 1px solid var(--studio-line);
   border-radius: 4px;
   background: var(--studio-paper);
-  font-size: 12px;
+  font-size: 12.5px;
   color: var(--studio-muted);
   transition:
     border-color 120ms ease,
@@ -1639,7 +1640,7 @@
   position: absolute;
   right: 5px;
   bottom: 4px;
-  font-family: var(--studio-mono);
+  font-family: var(--studio-meta);
   font-size: 7px;
   letter-spacing: 0.06em;
   color: rgb(242 239 231 / 0.5);
@@ -1663,10 +1664,10 @@
 }
 
 .rs-card-meta {
-  font-family: var(--studio-mono);
-  font-size: 10.5px;
-  line-height: 1.2;
-  letter-spacing: 0.02em;
+  font-family: var(--studio-meta);
+  font-size: 12px;
+  line-height: 1.35;
+  letter-spacing: 0;
   color: var(--studio-muted);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1823,7 +1824,7 @@
 .rs-composer-note {
   margin-top: 10px;
   text-align: center;
-  font-size: 11px;
+  font-size: 11.5px;
   color: var(--studio-faint);
 }
 
@@ -1859,11 +1860,11 @@
   /* The accent at full strength only reaches 3.6:1 on its own tint. This is the
      same hue, dark enough to read at 9.5px. */
   color: var(--studio-clay-ink);
-  font-family: var(--studio-mono);
-  font-size: 9.5px;
-  font-weight: 500;
+  font-family: var(--studio-meta);
+  font-size: 10px;
+  font-weight: 600;
   line-height: 1;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.02em;
   text-transform: uppercase;
 }
 
@@ -1886,10 +1887,10 @@
 }
 
 .rs-docbar-meta {
-  font-family: var(--studio-mono);
-  font-size: 10.5px;
-  line-height: 1.2;
-  letter-spacing: 0.02em;
+  font-family: var(--studio-meta);
+  font-size: 11.5px;
+  line-height: 1.3;
+  letter-spacing: 0;
   color: var(--studio-muted);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1943,7 +1944,7 @@
   position: relative;
   display: flex;
   align-items: center;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--studio-muted);
   transition: color 120ms ease;
 }
@@ -1974,10 +1975,10 @@
   align-items: center;
   gap: 6px;
   margin-left: auto;
-  font-family: var(--studio-mono);
-  font-size: 10px;
-  letter-spacing: 0.02em;
-  color: var(--studio-muted);
+  font-family: var(--studio-meta);
+  font-size: 11.5px;
+  letter-spacing: 0;
+  color: var(--studio-faint);
 }
 
 .rs-artifact-stage {
@@ -2068,7 +2069,7 @@
   position: absolute;
   right: 4px;
   bottom: 3px;
-  font-family: var(--studio-mono);
+  font-family: var(--studio-meta);
   font-size: 7px;
   letter-spacing: 0.06em;
   color: rgb(242 239 231 / 0.5);
@@ -2128,26 +2129,30 @@
   max-width: 88%;
   font-family: var(--studio-display);
   font-size: 42px;
-  font-weight: 400;
-  line-height: 1.08;
-  letter-spacing: -0.015em;
+  font-weight: 300;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
   color: #f5f1e9;
   text-wrap: balance;
 }
 
 .rs-slide-subtitle {
-  margin: 12px 0 0;
-  max-width: 68%;
-  font-size: 14px;
-  line-height: 1.5;
-  color: #b6b1a6;
+  margin: 14px 0 0;
+  max-width: 66%;
+  /* The reference pairs a serif headline with a serif subheading at 18/400/1.38. */
+  font-family: var(--studio-display);
+  font-size: 17px;
+  font-weight: 400;
+  line-height: 1.38;
+  letter-spacing: 0;
+  color: #c5bfb3;
 }
 
 .rs-slide-number {
   position: absolute;
   right: 5%;
   bottom: 5.5%;
-  font-family: var(--studio-mono);
+  font-family: var(--studio-meta);
   font-size: 10.5px;
   letter-spacing: 0.08em;
   color: rgb(242 239 231 / 0.42);
@@ -2166,10 +2171,9 @@
 
 .rs-notes-label {
   flex: none;
-  font-family: var(--studio-mono);
-  font-size: 9.5px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-family: var(--studio-meta);
+  font-size: 11px;
+  letter-spacing: 0;
   color: var(--studio-dark-muted);
 }
 
@@ -2219,7 +2223,7 @@
   padding: 20px 22px;
   overflow: auto;
   background: transparent;
-  font-family: var(--studio-mono);
+  font-family: var(--studio-code);
   font-size: 10.5px;
   line-height: 1.7;
   letter-spacing: 0.02em;
@@ -2243,7 +2247,7 @@
   height: 32px;
   padding: 0 10px;
   border-radius: 4px;
-  font-family: var(--studio-mono);
+  font-family: var(--studio-meta);
   font-size: 11px;
   color: var(--studio-dark-ink);
 }
@@ -2271,9 +2275,10 @@
   padding: 0 12px;
   border-top: 1px solid var(--studio-dark-line);
   background: #111214;
-  font-family: var(--studio-mono);
-  font-size: 10px;
-  letter-spacing: 0.02em;
+  font-family: var(--studio-meta);
+  font-size: 11px;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
   color: var(--studio-dark-muted);
 }
 
@@ -2490,10 +2495,10 @@
 .rs-doc-title {
   margin: 0;
   font-family: var(--studio-display);
-  font-size: 28px;
-  font-weight: 400;
-  line-height: 1.2;
-  letter-spacing: -0.01em;
+  font-size: 32px;
+  font-weight: 300;
+  line-height: 1.25;
+  letter-spacing: -0.005em;
   color: var(--studio-ink);
   text-wrap: balance;
 }
@@ -2540,7 +2545,7 @@
 }
 
 .rs-doc-figure-box span {
-  font-family: var(--studio-mono);
+  font-family: var(--studio-meta);
   font-size: 9px;
   font-weight: 500;
   letter-spacing: 0.08em;
@@ -2563,13 +2568,12 @@
 
 .rs-doc-notes-label {
   margin: 0 0 6px;
-  font-family: var(--studio-mono);
-  font-size: 9px;
-  font-weight: 500;
-  letter-spacing: 0.08em;
-  line-height: 1;
-  text-transform: uppercase;
-  color: var(--studio-faint);
+  font-family: var(--studio-meta);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 1.3;
+  color: var(--studio-muted);
 }
 
 .rs-doc-notes ul {
@@ -2612,7 +2616,7 @@
   height: 40px;
   padding: 0 48px;
   border-top: 1px solid var(--studio-line);
-  font-family: var(--studio-mono);
+  font-family: var(--studio-meta);
   font-size: 9.5px;
   letter-spacing: 0.04em;
   color: var(--studio-faint);
@@ -2645,7 +2649,7 @@
   height: 34px;
   border-bottom: 1px solid var(--studio-line);
   background: var(--studio-paper);
-  font-family: var(--studio-mono);
+  font-family: var(--studio-meta);
   font-size: 10.5px;
   letter-spacing: 0.02em;
 }
@@ -2720,7 +2724,7 @@
   padding: 0;
   border-bottom: 1px solid var(--studio-line);
   background: var(--studio-paper-2);
-  font-family: var(--studio-mono);
+  font-family: var(--studio-meta);
   font-size: 9px;
   font-weight: 500;
   letter-spacing: 0.04em;
@@ -2744,7 +2748,7 @@
   padding: 0;
   border-right: 1px solid var(--studio-line);
   background: var(--studio-paper-2);
-  font-family: var(--studio-mono);
+  font-family: var(--studio-meta);
   font-size: 9px;
   font-weight: 400;
   letter-spacing: 0.02em;
@@ -2813,7 +2817,7 @@
 }
 
 .rs-summary-label {
-  font-family: var(--studio-mono);
+  font-family: var(--studio-meta);
   font-size: 9.5px;
   font-weight: 500;
   letter-spacing: 0.08em;
@@ -3084,7 +3088,7 @@
   border-right: 1px solid var(--studio-dark-line);
   background: #14151a;
   box-shadow: inset 0 -2px 0 var(--studio-clay);
-  font-family: var(--studio-mono);
+  font-family: var(--studio-meta);
   font-size: 10.5px;
   letter-spacing: 0.02em;
   color: #e8e4da;
@@ -3092,11 +3096,10 @@
 
 .rs-code-readonly {
   margin-left: auto;
-  font-family: var(--studio-mono);
-  font-size: 9px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: #5c5850;
+  font-family: var(--studio-meta);
+  font-size: 11px;
+  letter-spacing: 0;
+  color: #6b6459;
 }
 
 .rs-code-scroll {
@@ -3121,7 +3124,7 @@
   flex: none;
   padding-right: 12px;
   text-align: right;
-  font-family: var(--studio-mono);
+  font-family: var(--studio-code);
   font-size: 10px;
   line-height: 20px;
   color: #4b4842;
@@ -3131,7 +3134,7 @@
 .rs-code-text {
   flex: 1;
   padding-right: 20px;
-  font-family: var(--studio-mono);
+  font-family: var(--studio-code);
   font-size: 11px;
   line-height: 20px;
   white-space: pre;
@@ -3221,7 +3224,7 @@
 .rs-map-city {
   position: absolute;
   transform: translate(-50%, -50%);
-  font-family: var(--studio-mono);
+  font-family: var(--studio-meta);
   font-size: 9.5px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -3243,7 +3246,7 @@
 .rs-map-place {
   position: absolute;
   transform: translate(-50%, -50%);
-  font-family: var(--studio-mono);
+  font-family: var(--studio-meta);
   font-size: 9.5px;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -3276,7 +3279,7 @@
   background: var(--map-pin);
   box-shadow: 0 0 0 2px var(--map-pin-ring);
   color: var(--map-pin-ink);
-  font-family: var(--studio-mono);
+  font-family: var(--studio-meta);
   font-size: 10px;
   font-weight: 500;
   line-height: 1;
@@ -3307,7 +3310,7 @@
   border: 1px solid var(--map-coast);
   border-radius: 999px;
   background: var(--map-water);
-  font-family: var(--studio-mono);
+  font-family: var(--studio-meta);
   font-size: 9px;
   line-height: 1;
   color: var(--map-ink);
@@ -3330,7 +3333,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  font-family: var(--studio-mono);
+  font-family: var(--studio-meta);
   font-size: 9px;
   letter-spacing: 0.04em;
   color: var(--map-sub);
@@ -3353,7 +3356,7 @@
 
 .rs-map-legend-label {
   margin: 0 0 8px;
-  font-family: var(--studio-mono);
+  font-family: var(--studio-meta);
   font-size: 9px;
   font-weight: 500;
   letter-spacing: 0.08em;
@@ -3380,7 +3383,7 @@
 .rs-map-note-n {
   width: 12px;
   flex: none;
-  font-family: var(--studio-mono);
+  font-family: var(--studio-meta);
   font-size: 9px;
   color: var(--studio-clay);
 }
@@ -3418,7 +3421,7 @@
 }
 
 .rs-diagram-label {
-  font-family: var(--studio-mono);
+  font-family: var(--studio-meta);
   font-size: 9px;
   font-weight: 500;
   letter-spacing: 0.08em;
@@ -3427,7 +3430,7 @@
 }
 
 .rs-diagram-meta {
-  font-family: var(--studio-mono);
+  font-family: var(--studio-meta);
   font-size: 9px;
   letter-spacing: 0.02em;
   color: var(--studio-faint);
@@ -3514,7 +3517,7 @@
   position: absolute;
   bottom: 14px;
   left: 16px;
-  font-family: var(--studio-mono);
+  font-family: var(--studio-meta);
   font-size: 9.5px;
   letter-spacing: 0.04em;
   color: rgb(242 239 231 / 0.42);
@@ -3799,7 +3802,7 @@
 }
 
 .rs-loading-count {
-  font-family: var(--studio-mono);
+  font-family: var(--studio-meta);
   font-size: 10px;
   letter-spacing: 0.04em;
   color: var(--studio-dark-muted);
@@ -3920,7 +3923,7 @@
 }
 
 .rs-sheet-meta {
-  font-family: var(--studio-mono);
+  font-family: var(--studio-meta);
   font-size: 9.5px;
   letter-spacing: 0.02em;
   color: var(--studio-muted);
@@ -3992,7 +3995,7 @@
 }
 
 .rs-sheet-count {
-  font-family: var(--studio-mono);
+  font-family: var(--studio-meta);
   font-size: 9.5px;
   letter-spacing: 0.08em;
   color: var(--studio-dark-muted);
@@ -4312,11 +4315,11 @@
 
 .rs-live .section-label {
   padding: 0 8px 8px;
-  font-family: var(--studio-mono);
-  font-size: 9px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--studio-faint);
+  font-family: var(--studio-meta);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--studio-muted);
 }
 
 .rs-live .sidebar-chats {
@@ -4496,7 +4499,7 @@
 
 .rs-live .chat-input {
   font-family: var(--studio-ui);
-  font-size: 14px;
+  font-size: 15px;
   color: var(--studio-ink);
 }
 
@@ -4949,4 +4952,20 @@
   font-size: 12px;
   line-height: 1.45;
   color: var(--studio-muted);
+}
+
+/* The live artifact uses the app's own deck renderer, whose slide title is a sans
+   heading. Inside the dark stage it takes the studio's voice, so the live deck and
+   the designed one are the same object. */
+.rs-artifact-stage[data-stage="dark"] .rs-live-body h3 {
+  font-family: var(--studio-display);
+  font-weight: 300;
+  letter-spacing: -0.01em;
+  line-height: 1.15;
+}
+
+.rs-artifact-stage[data-stage="dark"] .rs-live-body .bg-card p {
+  font-family: var(--studio-display);
+  font-weight: 400;
+  line-height: 1.38;
 }

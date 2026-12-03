@@ -1,18 +1,16 @@
 import { ClerkProvider } from "@clerk/nextjs";
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
 import type { ReactNode } from "react";
 
-import { display, mono } from "@/app/fonts";
+import { display, mono, sans } from "@/app/fonts";
 import { clerkConfigured } from "@/lib/clerk-config";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 
 import "./globals.css";
 
-// Inter for UI, Newsreader for display, JetBrains Mono for metadata. `--font-chat` is the legacy
-// name globals.css already reads, so nothing downstream has to move.
-const chat = Inter({ subsets: ["latin"], variable: "--font-chat" });
+// Figtree for UI, Source Serif 4 for display, JetBrains Mono for code. `--font-chat` is
+// the legacy name globals.css already reads, so nothing downstream has to move.
 
 export const metadata: Metadata = {
   title: "Relay",
@@ -27,7 +25,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     </>
   );
   return (
-    <html className={`${chat.variable} ${display.variable} ${mono.variable}`} lang="en">
+    <html className={`${sans.variable} ${display.variable} ${mono.variable}`} lang="en">
       <body>{clerkConfigured() ? <ClerkProvider>{shell}</ClerkProvider> : shell}</body>
     </html>
   );
