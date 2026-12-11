@@ -2,6 +2,8 @@
 
 The missing engine must run each candidate model on a fixed suite and write measured profiles in the schema already accepted by `runtime.ts` and `registry.ts`.
 
+This file documents both engines: the mid-sem two-model engine below, and the end-sem pool engine under `benchmarking/pool/` that produced the training data for the deployed router and the outcome memory.
+
 ## Required output
 
 Produce one record per model:
@@ -94,3 +96,23 @@ for `c2-reverse-string` and relaxing exact scoring to ignore markdown emphasis
 and trailing punctuation. Both runs are kept as evidence.
 
 Tests: `python -m unittest discover -s benchmarking -p 'test_*.py'`.
+
+## End-sem pool engine
+
+The current engine lives under `benchmarking/pool/` and produced every recorded outcome the routers learned from.
+
+```text
+benchmarking/pool/
+  build_suite.py   versioned suites sampled from public datasets
+  run.py           call + score subcommands over the model pool
+  score.py         per-category scorers; code runs in a network-less sandbox
+  judge.py         blind LLM judge for open-ended answers
+  summarize.py     summary.json and markdown tables per run
+  scorers/ifeval/  vendored IFEval instruction checkers
+```
+
+- **Suites.** `build_suite.py` samples from LiveCodeBench, MBPP+, MATH-500, GSM8K, MMLU-Pro, IFEval, BFCL v3, SQuAD v2, LongBench v2, and WildChat. Every case carries `family_id = source:native_id`; suites are immutable, `--exclude` skips the families of earlier suites, and `--hard` skews toward difficult items. `pilot-v1` holds 200 tasks (seed 20261028), `full-v1` 800.
+- **Runs.** `pool/run.py call` streams every pool model over a suite, retries on 408, 409, 429, and 5xx with backoff, writes one JSON file per model and case, never caches errors, and caps spend at `--max-usd`. `pool/run.py score` scores a finished call run. Run directories are immutable and pin the suite sha256 in `meta.json`.
+- **Scoring.** `pool/score.py` executes code submissions in the `agent-route-sandbox` Docker image with no network, matches boxed answers for math with a judge pass over mismatches, checks option letters for MMLU-Pro and LongBench, applies the vendored IFEval checkers, scores SQuAD v2 at F1 >= 0.5, and matches function names plus arguments for BFCL. Open-ended WildChat answers score `passed: null` until judged.
+- **Judge.** `pool/judge.py` builds anonymized packets so the judge never sees the model identity; open-ended answers pass at 7 of 10, and the judge also settles flagged math equivalences.
+- **Evidence.** `pilot-v1-20261028T040319Z` is 6 models x 200 tasks, pool cost USD 1.80. `full-v1-20261028T050713Z` finished on the four pool models after Hy3 and Ornith were dropped. Best single model DeepSeek V4.1 Flash at 0.855, oracle 0.905. The tables live in `docs/paper/results.md`.

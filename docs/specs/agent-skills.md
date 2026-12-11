@@ -31,7 +31,7 @@ Every prompt carries the truthfulness rule near the top ("Use only facts from th
 
 ## Sandbox
 
-`agents/sandbox/Dockerfile` installs what the skills name, so a run never installs anything: Node with `pptxgenjs`, `docx`, `react-icons`, `react`, `react-dom`, `sharp` and `three@0.147`; LibreOffice Writer, Impress and Calc; `poppler-utils`, `pandoc`, `graphviz`; `markitdown`, `Pillow`, `defusedxml`, `lxml`, `openpyxl`; Carlito, Caladea, Liberation, DejaVu and URW fonts (metric-compatible stand-ins for Calibri, Cambria and Century Schoolbook). The image is 3.2 GB. Limits for `files` runs: `--memory 3g`, `--pids-limit 512`, run timeout 900 s (JSON runs keep 2g, 256, 600). `opencode` 2.1.4 still loads skills from the read-only mount.
+`agents/sandbox/Dockerfile` installs what the skills name, so a run never installs anything: Node with `pptxgenjs`, `docx`, `react-icons`, `react`, `react-dom`, `sharp` and `three@0.147`; LibreOffice Writer, Impress and Calc; `poppler-utils`, `pandoc`, `graphviz`; `markitdown`, `Pillow`, `defusedxml`, `lxml`, `openpyxl`; Carlito, Caladea, Liberation, DejaVu and URW fonts (metric-compatible stand-ins for Calibri, Cambria and Century Schoolbook). The image is 3.2 GB. Limits: `files` runs get `--memory 3g` and `--pids-limit 512`, JSON runs keep 2g and 256, and both contracts share one run timeout, 900 s by default (`--timeout-s` in `agents/run.py`). `opencode` 2.1.4 still loads skills from the read-only mount.
 
 `build.sh` assembles its build context under `agents/sandbox/.ctx.*` because `/tmp` is a quota-limited tmpfs.
 
@@ -60,4 +60,4 @@ The artifact panel shows the real result for runs under the file contract. Recor
 
 - Agent runs take 2 to 6 minutes on GLM; docx and diagram runs still spend several calls on review.
 - The backend's `?artifact` links need the run's artifact, which a stopped run does not store.
-- `agents/test_validators.py::test_diagram_renders` fails on this machine: the recorded-suite mermaid check (host puppeteer with Chrome headless shell 153) dies with `ConnectionClosedError`. It does not touch the live file contract.
+- `agents/test_validators.py::test_diagram_renders` renders through host Chrome and passes on the last full run of the agents suite. It failed on one earlier machine with `ConnectionClosedError`, so a failure there points at the host Chrome setup, not the live file contract.

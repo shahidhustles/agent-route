@@ -2,6 +2,8 @@
 
 Relay is a chat app built on assistant-ui 0.15 and AI SDK 7. The main job is to send a prompt and read the answer or inspect the generated artifact.
 
+The visual direction below is the November achromatic design. The shipped app moved to the warm studio direction in December; `docs/design/brief.md` holds the current tokens, typography, and the dark artifact stage. The layout, composer, conversation-state, and accessibility sections here still describe the app.
+
 ## Layout and type
 
 Use Inter, a white canvas, near-black text, and a #f9f9f9 sidebar. Navigation stays quiet. The centered entry composer is the main action. Conversation text uses 15px type with generous line spacing, rounded grey user bubbles, and unboxed assistant replies. Buttons use stock shadcn proportions. No serif type, uppercase mono controls, cream background, or blue run-log panel.
