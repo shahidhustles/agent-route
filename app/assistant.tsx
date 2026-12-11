@@ -83,6 +83,7 @@ import {
   AGENT_LABEL,
   MODEL_NAME,
   PREFERENCES,
+  ROUTER_MODEL_NAME,
   api,
   money,
   pct,
@@ -95,7 +96,7 @@ import {
 } from "@/lib/api";
 import { chatMeta, type ChatMeta, type ArtifactSelection } from "@/lib/chat-meta";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { csvSizeError, liveRun } from "@/lib/route-state";
+import { csvSizeError, liveRun, ROUTER_QUALITY, routerReason } from "@/lib/route-state";
 import { createThreadListAdapter, type Db } from "@/lib/persistence/conversations";
 import { useSupabaseAdapters } from "@/lib/persistence/history";
 import { saveRun, saveVerdict } from "@/lib/persistence/runs";
@@ -140,6 +141,9 @@ const runStatus = (s: string | undefined): ArtifactSelection["status"] =>
     : undefined;
 const errorText = (e: unknown) =>
   e instanceof Error ? e.message : "Something went wrong. Try again.";
+/** A duration for the reply info row. A run that never reported one shows a dash instead of NaN. */
+const seconds = (s: number | undefined) =>
+  typeof s === "number" && Number.isFinite(s) ? `${s.toFixed(1)} s` : "—";
 
 export function Assistant() {
   return supabaseConfigured() ? <SavedAssistant /> : <LocalAssistant footer={<AccountFooter />} />;
@@ -150,7 +154,13 @@ function useChatOptions(injected?: ChatTransport<UIMessage>) {
   const latest = useRef(options);
   latest.current = options;
   const transport = useMemo(
-    () => injected ?? new AssistantChatTransport({ api: "/api/chat", body: () => latest.current }),
+    () =>
+      injected ??
+      new AssistantChatTransport({
+        api: "/api/chat",
+        // Chat mode ignores the preference entirely: it routes to the router's most likely model.
+        body: () => latest.current,
+      }),
     [injected],
   );
   const onFinish = () => setOptions((o) => ({ ...o, override: null }));
@@ -606,6 +616,8 @@ function AssistantMessage() {
   const tools = content.filter((p) => p.type === "tool-call");
   const recentToolIds = new Set(tools.slice(-3).map((tool) => tool.toolCallId));
   const liveBusy = running || run?.status === "running";
+  // "Just answer" writes agentMode:false and no run, so chat mode must never get the artifact card.
+  const agentRun = meta.agentMode !== false && Boolean(runId || meta.run);
   // A dropped stream stops writing tool parts but the backend keeps counting, so the card reads whichever
   // is further along and the step count keeps climbing while a run is alive on the server.
   const steps = Math.max(tools.length, run?.status === "running" ? (run.tools ?? 0) : 0);
@@ -638,7 +650,7 @@ function AssistantMessage() {
           return null;
         }}
       </MessagePrimitive.GroupedParts>
-      {liveBusy ? (
+      {liveBusy && agentRun ? (
         <ArtifactPreviewCard
           meta=""
           progress={Math.min(0.15 + steps * 0.12, 0.92)}
@@ -825,22 +837,24 @@ function ChatComposer() {
             </span>
             Agent
           </button>
-          <select
-            aria-label="Routing mode"
-            className="mode-select"
-            value={options.preference}
-            disabled={running}
-            onChange={(e) => {
-              const pref = PREFERENCES.find((p) => p === e.target.value);
-              if (pref) setOptions((o) => ({ ...o, preference: pref }));
-            }}
-          >
-            {PREFERENCES.map((p) => (
-              <option key={p} value={p}>
-                {titleCase(p)}
-              </option>
-            ))}
-          </select>
+          {options.agentMode && (
+            <select
+              aria-label="Routing mode"
+              className="mode-select"
+              value={options.preference}
+              disabled={running}
+              onChange={(e) => {
+                const pref = PREFERENCES.find((p) => p === e.target.value);
+                if (pref) setOptions((o) => ({ ...o, preference: pref }));
+              }}
+            >
+              {PREFERENCES.map((p) => (
+                <option key={p} value={p}>
+                  {titleCase(p)}
+                </option>
+              ))}
+            </select>
+          )}
           {running ? (
             <StopButton />
           ) : (
@@ -952,6 +966,9 @@ function RoutingInfo({
     if (open) api<Run[]>("runs").then(setPast, () => {});
   }, [open]);
   const usage = meta.run?.result ?? meta.answer;
+  const router = meta.routing?.router ?? null;
+  const picked = meta.routing ? (MODEL_NAME[meta.routing.model] ?? meta.routing.model) : "";
+  const reason = router ? routerReason(router, picked) : null;
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
@@ -966,7 +983,7 @@ function RoutingInfo({
           <span>{MODEL_NAME[meta.run?.model ?? meta.answer?.model ?? ""] ?? "Router"}</span>
           <span>
             {usage
-              ? `${money(usage.cost_usd)} · ${usage.wall_s.toFixed(1)} s`
+              ? `${money(usage.cost_usd)} · ${seconds(usage.wall_s)}`
               : "No usage recorded"}
           </span>
         </div>
@@ -1039,16 +1056,20 @@ function RoutingInfo({
         {meta.routing && (
           <section>
             <h3>Model routing</h3>
-            <p>{MODEL_NAME[meta.routing.model] ?? meta.routing.model}</p>
-            {meta.routing.router && (
+            <p>{picked}</p>
+            {router && (
               <>
                 <p className="info-muted">
-                  Confidence {pct(meta.routing.router.confidence)} · Router{" "}
-                  {meta.routing.router.routing_ms.toFixed(0)} ms
+                  Pick probability {pct(router.confidence)} · Router {router.routing_ms.toFixed(0)} ms
                 </p>
-                {Object.entries(meta.routing.router.probabilities).map(([key, value]) => (
+                {reason && <p className="info-muted">{reason}</p>}
+                <p className="info-muted">
+                  Measured: {pct(ROUTER_QUALITY.pass)} pass on its {ROUTER_QUALITY.testN}-task test split,
+                  confidence ECE {ROUTER_QUALITY.ece.toFixed(3)}
+                </p>
+                {Object.entries(router.probabilities).map(([key, value]) => (
                   <p className="info-muted" key={key}>
-                    {key}: {pct(value)}
+                    {ROUTER_MODEL_NAME[key] ?? key}: {pct(value)}
                   </p>
                 ))}
               </>

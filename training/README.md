@@ -30,7 +30,7 @@ python training/train.py --format outcome --max-steps 3 --limit 32 --output arti
 
 `scripts/setup-modal-router.sh` deploys `training/modal_outcome_app.py`: Modal app `agent-route-outcome-router`, one T4, the adapter and `serving.json` baked into the image. The endpoint takes `{user_task, requires_tools, preference}` and returns the picked slug, its raw probability, the full probability vector, the easy score, the threshold, and routing time.
 
-The serving rule is a threshold, not an argmax. The router's Nemotron probability acts as the easy-task score: `balanced` sends tasks scoring at least 0.76 to Nemotron and the rest to DeepSeek; `cheap` sends tasks scoring at least 0.74 to GLM; `fast` is always Nemotron; `accurate` is always DeepSeek. Clients: `lib/answer.ts` through `runtime.ts` (with a DeepSeek fallback when the endpoint is unreachable), `demo.ts --interactive`, `scripts/modal-picks.ts`.
+The serving rule is a threshold, not an argmax. The router's Nemotron probability acts as the easy-task score: `balanced` sends tasks scoring at least 0.76 to Nemotron and the rest to DeepSeek; `cheap` sends tasks scoring at least 0.74 to GLM; `fast` is always Nemotron; `accurate` is always DeepSeek. Clients: `lib/answer.ts` through `runtime.ts` (with a DeepSeek fallback when the endpoint is unreachable), `demo.ts --interactive`, `scripts/modal-picks.ts`. The Relay app's chat mode sends no preference and ignores the gated slug: it routes to the highest-probability candidate from the router's vector, which scores 0.755 pass at 4.1 s median on the test split against the gated rule's 0.840 at 7.7 s (`docs/paper/results.md`).
 
 ### Results
 

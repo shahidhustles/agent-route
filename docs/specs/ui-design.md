@@ -12,7 +12,7 @@ The desktop sidebar is 244px. The conversation column is at most 800px including
 
 ## Composer
 
-Agent mode starts off. Balanced is the default routing preference; Cheap, Fast, and Accurate are also available. Both choices travel with every send. The plus button attaches CSV files, validates the header, rows, parse errors, and size, and enables Agent mode. An attachment chip can remove the file. Reruns reuse the backend's stored CSV.
+Agent mode starts off. The routing preference belongs to agent mode only: Balanced is the default, Cheap, Fast, and Accurate are also available, and the choice travels with every agent send. Plain chat has no preference; the model router scores the four candidates and the chat routes to its most likely one. The plus button attaches CSV files, validates the header, rows, parse errors, and size, and enables Agent mode. An attachment chip can remove the file. Reruns reuse the backend's stored CSV.
 
 ## Conversation state
 
@@ -20,7 +20,7 @@ Agent mode starts off. Balanced is the default routing preference; Cheap, Fast, 
 
 Agent sends route and immediately start a backend run. SSE events become ordered tool calls inside the assistant reply. The tool group starts expanded. The newest step shimmers until the next event or completion. Final text follows the group. Cancellation asks the backend to stop the run container. In-flight provider spend still settles.
 
-Routing metadata is hidden behind the reply information button. Its dialog contains votes, runner-up, all four mode picks, model estimates and sample counts, matching past runs, actual time and cost, and agent/model overrides for reruns. Quiet thumbs record passed or failed outcomes. Status errors appear inside the chat, with a small connection notice while the backend is down.
+Routing metadata is hidden behind the reply information button. Its dialog contains votes, runner-up, all four mode picks, model estimates and sample counts, matching past runs, actual time and cost, and agent/model overrides for reruns. A chat answer names the router's most likely model with its probability and the router's measured quality, and explains that chat mode applies no gate. Quiet thumbs record passed or failed outcomes. Status errors appear inside the chat, with a small connection notice while the backend is down.
 
 ## Artifacts and navigation
 

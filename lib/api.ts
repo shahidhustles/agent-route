@@ -30,6 +30,13 @@ export const MODEL_NAME: Record<string, string> = {
   "xiaomi/mimo-v2.6-flash": "MiMo",
   "nvidia/nemotron-3.5-super-vl": "Nemotron",
 };
+/** The model router names candidates without the provider prefix, so its probability keys need their own table. */
+export const ROUTER_MODEL_NAME: Record<string, string> = {
+  "deepseek-v4.1-flash": "DeepSeek",
+  "glm-5.3-flash": "GLM",
+  "mimo-v2.6-flash": "MiMo",
+  "nemotron-3.5-super-vl": "Nemotron",
+};
 export const DEEPSEEK = "deepseek/deepseek-v4.1-flash";
 
 export type Estimate = {
@@ -191,6 +198,13 @@ export async function api<T>(path: string, body?: unknown): Promise<T> {
   return (await response.json()) as T;
 }
 
-export const money = (usd: number) =>
-  usd > 0 && usd < 0.0001 ? "<$0.0001" : usd < 0.01 ? `$${usd.toFixed(4)}` : `$${usd.toFixed(3)}`;
+/** A spend figure. A run that never reported one shows a dash, so one partial row cannot crash a reply. */
+export const money = (usd: number | null | undefined) =>
+  typeof usd === "number" && Number.isFinite(usd)
+    ? usd > 0 && usd < 0.0001
+      ? "<$0.0001"
+      : usd < 0.01
+        ? `$${usd.toFixed(4)}`
+        : `$${usd.toFixed(3)}`
+    : "—";
 export const pct = (x: number) => `${Math.round(x * 100)}%`;

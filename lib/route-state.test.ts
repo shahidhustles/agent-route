@@ -1,6 +1,14 @@
 import { describe, expect, test } from "bun:test";
 
-import { CSV_LIMIT_BYTES, csvSizeError, isStale, isTooLong, liveRun, nextTab } from "./route-state";
+import {
+  CSV_LIMIT_BYTES,
+  csvSizeError,
+  isStale,
+  isTooLong,
+  liveRun,
+  nextTab,
+  routerReason,
+} from "./route-state";
 
 const route = { task: { text: "Write a Python function add(a,b)." } };
 
@@ -54,5 +62,44 @@ describe("the run a message shows", () => {
   test("a message with no run uses what the poll found", () => {
     expect(liveRun(undefined, run("r1", "passed"), "r1")).toEqual(run("r1", "passed"));
     expect(liveRun(undefined, null, "r1")).toBeUndefined();
+  });
+});
+
+describe("why the model router picked a model", () => {
+  const probs = {
+    "deepseek-v4.1-flash": 0.23,
+    "glm-5.3-flash": 0.13,
+    "mimo-v2.6-flash": 0,
+    "nemotron-3.5-super-vl": 0.64,
+  };
+  test("below the gate, the sentence names the easy model and the fallback", () => {
+    expect(routerReason({ probabilities: probs, preference: "balanced", threshold: 0.76, easy_score: 0.64 }, "DeepSeek"))
+      .toBe("Balanced sends a task to Nemotron only once its score reaches 76%; it scored 64% here, so the router kept DeepSeek.");
+  });
+  test("at or above the gate, the easy model takes it", () => {
+    expect(routerReason({ probabilities: probs, preference: "fast", threshold: 0, easy_score: 0.64 }, "Nemotron"))
+      .toBe("Fast sends a task to Nemotron once its score reaches 0%; it scored 64% here.");
+  });
+  test("a tied score drops the name instead of guessing", () => {
+    const tied = { "glm-5.3-flash": 0.5, "mimo-v2.6-flash": 0.5 };
+    expect(routerReason({ probabilities: tied, threshold: 0.6, easy_score: 0.5 }, "DeepSeek")).toContain("the easy model");
+  });
+  test("a payload without the gate fields explains nothing", () => {
+    expect(routerReason({ probabilities: probs }, "DeepSeek")).toBeNull();
+    expect(routerReason({ probabilities: probs, threshold: 0.76 }, "DeepSeek")).toBeNull();
+  });
+});
+
+describe("chat mode takes the router's most likely model", () => {
+  const probs = { "deepseek-v4.1-flash": 0.14, "glm-5.3-flash": 0.12, "nemotron-3.5-super-vl": 0.74 };
+  test("no gate is explained, just the pick and its probability", () => {
+    expect(routerReason({ probabilities: probs, rule: "argmax" }, "Nemotron")).toBe(
+      "Chat mode routes to the router's most likely model: Nemotron at 74%.",
+    );
+  });
+  test("a gate in the payload is ignored once the rule is argmax", () => {
+    expect(routerReason({ probabilities: probs, rule: "argmax", threshold: 0.76, easy_score: 0.74 }, "Nemotron")).toBe(
+      "Chat mode routes to the router's most likely model: Nemotron at 74%.",
+    );
   });
 });

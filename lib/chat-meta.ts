@@ -45,8 +45,8 @@ export const chatMeta = z.object({
       artifact: artifact.nullable(),
       result: z
         .object({
-          cost_usd: z.number(),
-          wall_s: z.number(),
+          cost_usd: z.number().optional(),
+          wall_s: z.number().optional(),
           appended: z.boolean().optional(),
           detail: z.string().optional(),
           status: z.string().optional(),
@@ -80,6 +80,12 @@ export const chatMeta = z.object({
           probabilities: z.record(z.string(), z.number()),
           confidence: z.number(),
           routing_ms: z.number(),
+          /** The gate the served router applied: the easy model wins only at or above `threshold`. */
+          preference: z.string().optional(),
+          threshold: z.number().optional(),
+          easy_score: z.number().optional(),
+          /** "argmax" when chat mode took the router's most likely model instead of its gated pick. */
+          rule: z.string().optional(),
         })
         .passthrough()
         .nullable(),

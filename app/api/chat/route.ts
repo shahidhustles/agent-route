@@ -167,10 +167,10 @@ export async function POST(request: Request) {
           writer.write({ type: "text-delta", id: "answer", delta: reply });
           writer.write({ type: "text-end", id: "answer" });
         } else {
-          const routing = await routeAnswer(text, preference);
+          const routing = await routeAnswer(text);
           writer.write({
             type: "message-metadata",
-            messageMetadata: { routing, preference, agentMode: false },
+            messageMetadata: { routing, agentMode: false },
           });
           const response = await fetch(`${BACKEND}/answer`, {
             method: "POST",

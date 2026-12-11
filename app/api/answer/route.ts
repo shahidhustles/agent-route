@@ -1,5 +1,5 @@
 import { rejectAnonymous } from "@/lib/require-user";
-import { answer, type Preference } from "@/lib/answer";
+import { answer } from "@/lib/answer";
 
 export const maxDuration = 300;
 
@@ -7,10 +7,10 @@ export const maxDuration = 300;
 export async function POST(request: Request) {
   const rejected = await rejectAnonymous();
   if (rejected) return rejected;
-  const { text, preference } = (await request.json()) as { text?: string; preference?: Preference };
+  const { text } = (await request.json()) as { text?: string };
   if (!text?.trim()) return Response.json({ error: "text is required" }, { status: 400 });
 
-  const { ok, status, body, router, routerError } = await answer(text, preference);
+  const { ok, status, body, router, routerError } = await answer(text);
   if (!ok) return Response.json(body, { status });
   return Response.json({ ...body, router, router_error: routerError });
 }

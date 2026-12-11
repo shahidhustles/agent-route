@@ -23,7 +23,7 @@ Start with [docs/plan.md](docs/plan.md) for the phase-by-phase state. [docs/pape
 5. The agent runs headless in the Docker sandbox as `opencode run --agent <agent> -m <model>`, and its progress streams back as tool steps.
 6. The finished run is appended to `data/memory/online.jsonl` with no verdict. A thumbs up or down changes what the next route counts — and so does rerunning the same task with a different agent or model: that retry marks the earlier unmarked record bad. Verdict rewrites of the online memory are atomic, rotate over dated backups, and a corrupt line is skipped at load instead of killing the backend.
 
-"Just answer" skips the agent: the Modal model router picks one model and the backend makes one streamed Command Code call.
+"Just answer" skips the agent and the preference: the Modal model router scores all four candidates and chat mode routes to its most likely one, the highest probability in its vector. The backend then makes one streamed provider call.
 
 ## Measured results
 
@@ -43,7 +43,7 @@ Nothing beats always-DeepSeek on pass rate once the pick never saw the scored ta
 
 **Agent vote:** kNN over bge-small embeddings scores 0.938 on the same 80 tasks. The fine-tuned classifier scores 0.98 on the phase 3 test split (a different task set). The CLI uses kNN because it needs no GPU.
 
-**Single-call router:** test n=200, 0.840 pass at 7.7 s median against always-DeepSeek's 0.855 at 9.9 s, with a paired interval of [-0.045, +0.010] on pass. Confidence is the raw probability of the pick, ECE 0.081. The old 82.875% figure in [evaluation.md](evaluation.md) measured agreement with a synthetic teacher and is not comparable.
+**Single-call router:** test n=200, 0.840 pass at 7.7 s median against always-DeepSeek's 0.855 at 9.9 s, with a paired interval of [-0.045, +0.010] on pass. That is the gated serving rule; chat mode serves the router's most likely candidate instead, which scores 0.755 pass at 4.1 s median on the same split (`router.top1_only` in the evaluation). ECE 0.081 is the top pick's calibration. The old 82.875% figure in [evaluation.md](evaluation.md) measured agreement with a synthetic teacher and is not comparable.
 
 The paper figures are in [docs/paper/figures/](docs/paper/figures); `scripts/make-figures.py` regenerates them offline from the recorded runs. One phase-6 item is still missing: the draft, searched for across the full git history, the worktrees, this machine's files, and this environment's threads on 2026-11-23 and not found; if it lives somewhere else, drop it into [docs/paper/](docs/paper). The live held-out single-call run was scoped out on 2026-12-11, so the paper cites the offline replay on the family-isolated 200-task test split as the held-out evidence and names the live run future work. Every number the paper cites comes from [docs/paper/results.md](docs/paper/results.md).
 
