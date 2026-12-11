@@ -45,10 +45,13 @@ function Thumb({ thumb }: { thumb: ArtifactThumb }) {
   if (thumb.kind === "document") {
     return (
       <span className="rs-card-thumb rs-card-thumb-paper rs-card-thumb-page">
-        <span className="rs-card-thumb-page-title">Tidal Pools</span>
-        <span className="rs-card-thumb-page-line" />
-        <span className="rs-card-thumb-page-line rs-card-thumb-page-line-short" />
-        <span className="rs-card-thumb-page-figure" />
+        {[0, 1, 2, 3, 4].map((line) => (
+          <span
+            className="rs-card-thumb-page-line"
+            key={line}
+            style={{ top: 10 + line * 5, width: line === 4 ? 30 : 46 }}
+          />
+        ))}
       </span>
     );
   }

@@ -110,13 +110,27 @@ type Options = {
   override: { agent?: Agent; model?: string; rerun_of?: string } | null;
 };
 const initial: Options = { preference: "balanced", agentMode: false, csv: null, override: null };
+/** The run the backend is still working on, published even after this tab's event stream has dropped. */
+type LiveRun = { id: string; status: Run["status"]; tools: number; lastTool: string | null };
 const ChatContext = createContext<{
   options: Options;
   setOptions: React.Dispatch<React.SetStateAction<Options>>;
   openArtifact: (value: ArtifactSelection | null) => void;
   /** Stores a thumbs verdict with the run. Absent when history is not saved. */
   saveVerdict?: (runId: string, passed: boolean) => Promise<void>;
-}>({ options: initial, setOptions: () => {}, openArtifact: () => {} });
+  /**
+   * Set by the message that owns a run the backend is still working on. The stream can die with the tab
+   * and the run keeps going, so the composer and the card read this instead of the thread's own state.
+   */
+  liveRun: LiveRun | null;
+  setLiveRun: React.Dispatch<React.SetStateAction<LiveRun | null>>;
+}>({
+  options: initial,
+  setOptions: () => {},
+  openArtifact: () => {},
+  liveRun: null,
+  setLiveRun: () => {},
+});
 const useChat = () => useContext(ChatContext);
 const titleCase = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 /** The run status is a plain string in the chat metadata; narrow it for the artifact window. */
@@ -148,9 +162,10 @@ function LocalAssistant({ footer }: { footer: ReactNode }) {
   const { options, setOptions, transport, onFinish } = useChatOptions();
   const runtime = useChatRuntime({ transport, onFinish });
   const [artifact, openArtifact] = useState<ArtifactSelection | null>(null);
+  const [liveRun, setLiveRun] = useState<LiveRun | null>(null);
   return (
     <AssistantRuntimeProvider runtime={runtime}>
-      <ChatContext.Provider value={{ options, setOptions, openArtifact }}>
+      <ChatContext.Provider value={{ options, setOptions, openArtifact, liveRun, setLiveRun }}>
         <ChatShell artifact={artifact} footer={footer} />
       </ChatContext.Provider>
     </AssistantRuntimeProvider>
@@ -194,6 +209,7 @@ export function PersistedAssistant({
     adapter,
   });
   const [artifact, openArtifact] = useState<ArtifactSelection | null>(null);
+  const [liveRun, setLiveRun] = useState<LiveRun | null>(null);
   return (
     <AssistantRuntimeProvider runtime={runtime}>
       <ChatContext.Provider
@@ -202,6 +218,8 @@ export function PersistedAssistant({
           setOptions,
           openArtifact,
           saveVerdict: (runId, passed) => saveVerdict(db, runId, passed),
+          liveRun,
+          setLiveRun,
         }}
       >
         <RunSaver db={db} userId={userId} />
@@ -270,6 +288,7 @@ function ChatShell({
       },
       () => setOffline(true),
     );
+  const historyLoading = useAuiState((s) => s.thread.isLoading);
   const hasChats = useAuiState((s) => s.threads.threadIds.length > 0);
   const threadId = useAuiState((s) => s.threads.mainThreadId);
   const running = useAuiState((s) => s.thread.isRunning);
@@ -374,7 +393,7 @@ function ChatShell({
         {footer}
       </aside>
       <main className="chat-main">
-        <header className="chat-header">
+        <header className={`chat-header${firstText || historyLoading ? " chat-header-active" : ""}`}>
           <button
             className="icon-button mobile-only"
             aria-label="Open navigation"
@@ -437,6 +456,19 @@ function ArtifactPanel({ artifact }: { artifact: ArtifactSelection }) {
 }
 
 function ChatThread() {
+  const loading = useAuiState((s) => s.thread.isLoading);
+  if (loading) {
+    return (
+      <div aria-busy="true" className="chat-history-loading" role="status">
+        <span aria-hidden="true" className="chat-history-spinner" />
+        <span>Loading conversation</span>
+      </div>
+    );
+  }
+  return <LoadedChatThread />;
+}
+
+function LoadedChatThread() {
   const empty = useAuiState((s) => s.thread.messages.length === 0);
   return (
     <ThreadPrimitive.Root className={`chat-thread ${empty ? "is-empty" : ""}`}>
@@ -505,7 +537,7 @@ function AssistantMessage() {
   const meta = result.success ? result.data : {};
   const running = useAuiState((s) => s.message.status?.type === "running");
   const content = useAuiState((s) => s.message.content);
-  const { openArtifact } = useChat();
+  const { openArtifact, setLiveRun } = useChat();
   // A tab that closed mid-run leaves the message with a runId but no final run metadata. Ask the backend
   // for the run until it finishes, so the reply and artifact come back without rerunning the agent.
   const [recovered, setRecovered] = useState<Run | null>(null);
@@ -520,6 +552,12 @@ function AssistantMessage() {
         const state = await api<Run>(`runs/${encodeURIComponent(runId)}`);
         if (stopped) return;
         setRecovered(state);
+        // Publish the backend's own view of the run: this tab's event stream may already be gone.
+        setLiveRun(
+          state.status === "running"
+            ? { id: runId, status: state.status, tools: state.tools ?? 0, lastTool: state.last_tool ?? null }
+            : null,
+        );
         if (state.status !== "running") return;
       } catch {
         // The backend may be restarting; try again.
@@ -530,8 +568,9 @@ function AssistantMessage() {
     return () => {
       stopped = true;
       clearTimeout(timer);
+      setLiveRun((current) => (current?.id === runId ? null : current));
     };
-  }, [runId, knownStatus]);
+  }, [runId, knownStatus, setLiveRun]);
   const run = liveRun(meta.run, recovered, runId);
   const effectiveMeta: ChatMeta = run ? { ...meta, run } : meta;
   const open = useCallback(
@@ -565,6 +604,13 @@ function AssistantMessage() {
     open(run);
   }, [run, open]);
   const tools = content.filter((p) => p.type === "tool-call");
+  const recentToolIds = new Set(tools.slice(-3).map((tool) => tool.toolCallId));
+  const liveBusy = running || run?.status === "running";
+  // A dropped stream stops writing tool parts but the backend keeps counting, so the card reads whichever
+  // is further along and the step count keeps climbing while a run is alive on the server.
+  const steps = Math.max(tools.length, run?.status === "running" ? (run.tools ?? 0) : 0);
+  const lastTool =
+    [...tools].reverse().find((t) => t.toolName !== "text")?.toolName ?? run?.last_tool ?? undefined;
   const artifact = run?.artifact;
   return (
     <MessagePrimitive.Root className={`assistant-message ${meta.failed ? "message-error" : ""}`}>
@@ -580,22 +626,23 @@ function AssistantMessage() {
         {({ part, children }) => {
           if (part.type === "group-tools")
             return (
-              <AgentSteps count={tools.length} running={running}>
+              <AgentSteps count={steps} running={liveBusy}>
                 {children}
               </AgentSteps>
             );
           if (part.type === "text") return <MarkdownText />;
-          if (part.type === "tool-call") return <AgentStep {...part} />;
+          if (part.type === "tool-call") {
+            if (running && !recentToolIds.has(part.toolCallId)) return null;
+            return <AgentStep {...part} />;
+          }
           return null;
         }}
       </MessagePrimitive.GroupedParts>
-      {running || run?.status === "running" ? (
+      {liveBusy ? (
         <ArtifactPreviewCard
           meta=""
-          progress={Math.min(0.15 + tools.length * 0.12, 0.92)}
-          progressLabel={streamingLabel(
-            [...tools].reverse().find((t) => t.toolName !== "text")?.toolName,
-          )}
+          progress={Math.min(0.15 + steps * 0.12, 0.92)}
+          progressLabel={streamingLabel(lastTool)}
           status="streaming"
           thumb={thumbForAgent(run?.agent ?? "code")}
           title={run ? AGENT_LABEL[run.agent] : "Artifact"}
@@ -610,8 +657,8 @@ function AssistantMessage() {
         />
       ) : null}
       {run && <RunStatus status={run.status} detail={run.result?.detail} />}
-      {!running && <ReplyActions meta={effectiveMeta} />}
-      <AuiIf condition={(s) => s.message.status?.type === "incomplete"}>
+      {!liveBusy && <ReplyActions meta={effectiveMeta} />}
+      <AuiIf condition={(s) => s.message.status?.type === "incomplete" && !liveBusy}>
         <p className="text-sm text-muted-foreground mt-3">
           Response stopped. You can send another message or retry.
         </p>
@@ -649,12 +696,15 @@ const AgentStep: ToolCallMessagePartComponent = ({ toolName, args, status }) => 
 
 function StopButton() {
   const aui = useAui();
+  const { liveRun } = useChat();
   const raw = useAuiState((s) => s.thread.messages.at(-1)?.metadata.custom);
   const stop = async () => {
     const parsed = chatMeta.safeParse(raw);
-    if (parsed.success && parsed.data.runId) {
+    // After a dropped stream the metadata has no finished run, so the polled id is the one to cancel.
+    const runId = liveRun?.id ?? (parsed.success ? parsed.data.runId : undefined);
+    if (runId) {
       try {
-        await api(`runs/${parsed.data.runId}/cancel`, {});
+        await api(`runs/${runId}/cancel`, {});
         return;
       } catch (e) {
         toast.error(errorText(e));
@@ -675,8 +725,10 @@ function StopButton() {
   );
 }
 function ChatComposer() {
-  const { options, setOptions } = useChat();
-  const running = useAuiState((s) => s.thread.isRunning);
+  const { options, setOptions, liveRun } = useChat();
+  const streaming = useAuiState((s) => s.thread.isRunning);
+  // The stream can drop while the backend keeps working, so Stop stays offered until the run itself ends.
+  const running = streaming || liveRun?.status === "running";
   const fileInput = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string | null>(null);
   const attach = async (file?: File) => {
@@ -1175,7 +1227,9 @@ export function LiveShell({
   );
   return (
     <AssistantRuntimeProvider runtime={runtime}>
-      <ChatContext.Provider value={{ options, setOptions: () => {}, openArtifact: setSelected }}>
+      <ChatContext.Provider
+        value={{ options, setOptions: () => {}, openArtifact: setSelected, liveRun: null, setLiveRun: () => {} }}
+      >
         <ChatShell artifact={selected} fixture footer={<FixtureFooter />} />
       </ChatContext.Provider>
     </AssistantRuntimeProvider>

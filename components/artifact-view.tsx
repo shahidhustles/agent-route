@@ -7,7 +7,6 @@ import { parse } from "papaparse";
 import { useMemo, useState } from "react";
 
 import type { ChartSpec } from "@/components/blocks/chart/chart";
-import { MicrosoftWord } from "@/components/blocks/docx/microsoft-word";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { Artifact } from "@/lib/api";
@@ -168,11 +167,7 @@ function DocxPanel({ files, docxHref }: { files: Record<string, string>; docxHre
   if (!doc?.markdown) return <Bad>document.json has no markdown.</Bad>;
   return (
     <div className="space-y-3">
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-2">
-          <MicrosoftWord className="size-6 shrink-0" />
-          <h3 className="truncate text-sm font-semibold">{doc.title}</h3>
-        </div>
+      <div className="flex justify-end">
         {docxHref ? (
           <a className="chrome shrink-0 rounded-sm border px-2.5 py-1 text-ash transition-colors hover:border-concrete hover:bg-fog active:bg-mortar" download href={docxHref}>
             Download .docx
@@ -180,7 +175,7 @@ function DocxPanel({ files, docxHref }: { files: Record<string, string>; docxHre
         ) : null}
       </div>
       {/* Markdown is rendered without raw HTML, so generated text cannot inject markup or script. */}
-      <article className="prose-doc max-h-[560px] overflow-auto border-y p-6 text-sm leading-relaxed [&_blockquote]:border-l-2 [&_blockquote]:pl-3 [&_h1]:mb-3 [&_h1]:text-2xl [&_h1]:font-semibold [&_h2]:mt-5 [&_h2]:mb-2 [&_h2]:text-lg [&_h2]:font-semibold [&_h3]:mt-4 [&_h3]:font-semibold [&_li]:ml-5 [&_li]:list-disc [&_ol>li]:list-decimal [&_p]:my-2 [&_table]:my-3 [&_table]:w-full [&_td]:border [&_td]:p-1.5 [&_th]:border [&_th]:bg-muted [&_th]:p-1.5">
+      <article className="prose-doc p-3 text-sm leading-relaxed [&_blockquote]:border-l-2 [&_blockquote]:pl-3 [&_h1]:mb-3 [&_h1]:text-2xl [&_h1]:font-semibold [&_h2]:mt-5 [&_h2]:mb-2 [&_h2]:text-lg [&_h2]:font-semibold [&_h3]:mt-4 [&_h3]:font-semibold [&_li]:ml-5 [&_li]:list-disc [&_ol>li]:list-decimal [&_p]:my-2 [&_table]:my-3 [&_table]:w-full [&_td]:border [&_td]:p-1.5 [&_th]:border [&_th]:bg-muted [&_th]:p-1.5">
         <Markdown remarkPlugins={[remarkGfm]}>{doc.markdown}</Markdown>
       </article>
     </div>

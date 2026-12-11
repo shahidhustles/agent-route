@@ -41,15 +41,15 @@ export function OfficePreview({ runId, name }: { runId: string; name: string }) 
   }, [runId, name, attempt]);
 
   return (
-    <div className="space-y-3">
-      <div className="flex items-center justify-between gap-3">
+    <div className="op-preview space-y-3">
+      <div className="op-toolbar flex items-center justify-between gap-3">
         <p className="op-meta min-w-0 truncate">
           {name}
           {manifest ? ` · ${manifest.pages.length} ${label[manifest.kind]}${manifest.pages.length === 1 ? "" : "s"}` : ""}
         </p>
         <a className="op-download" download href={href}>
           <DownloadIcon aria-hidden size={13} />
-          Download {name}
+          Download file
         </a>
       </div>
       {error ? (
@@ -146,9 +146,14 @@ function Thumbs({ pages, current, onPick }: { pages: Manifest["pages"]; current:
 function Pages({ pages }: { pages: Manifest["pages"] }) {
   const [i, setI] = useState(0);
   return (
-    <div className="space-y-3">
-      {pages.length > 1 ? <Thumbs current={i} onPick={(n) => { setI(n); document.getElementById(`doc-page-${n}`)?.scrollIntoView({ block: "nearest" }); }} pages={pages} /> : null}
-      <div className="max-h-[640px] space-y-4 overflow-auto bg-muted p-3">
+    <div className="op-document space-y-3">
+      {pages.length > 1 ? (
+        <details className="op-page-picker">
+          <summary>Pages · {pages.length}</summary>
+          <Thumbs current={i} onPick={(n) => { setI(n); document.getElementById(`doc-page-${n}`)?.scrollIntoView({ block: "nearest" }); }} pages={pages} />
+        </details>
+      ) : null}
+      <div className="op-pages space-y-4 bg-muted p-3">
         {pages.map((p, n) => (
           <div className="shadow-sm" id={`doc-page-${n}`} key={p.page}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -172,15 +177,15 @@ function Workbook({ manifest }: { manifest: Manifest }) {
       .catch(() => setSheets([]));
   }, [manifest.sheets]);
   return (
-    <div className="space-y-3">
-      <div className="flex gap-1" role="tablist">
+    <div className="op-workbook">
+      <div aria-label="Workbook view" className="op-workbook-tabs" role="tablist">
         {(
           [
             ["sheets", "Sheets"],
             ["pages", "Printed pages and charts"],
           ] as const
         ).map(([id, text]) => (
-          <button aria-selected={view === id} className={`tab ${view === id ? "" : "text-ash"}`} key={id} onClick={() => setView(id)} role="tab" type="button">
+          <button aria-selected={view === id} className="op-workbook-tab" key={id} onClick={() => setView(id)} role="tab" type="button">
             {text}
           </button>
         ))}
@@ -192,12 +197,12 @@ function Workbook({ manifest }: { manifest: Manifest }) {
       ) : !sheets.length ? (
         <p className="text-sm text-ash">The sheets could not be read. The printed pages tab still shows the workbook.</p>
       ) : (
-        <div className="space-y-2">
-          <div className="flex gap-1 overflow-x-auto" role="tablist">
+        <div className="op-sheet">
+          <div aria-label="Worksheets" className="op-workbook-tabs" role="tablist">
             {sheets.map((s, n) => (
               <button
                 aria-selected={n === active}
-                className={`shrink-0 border px-3 py-1 text-sm ${n === active ? "border-ink bg-fog" : "border-transparent text-ash"}`}
+                className="op-workbook-tab"
                 key={s.name}
                 onClick={() => setActive(n)}
                 role="tab"
@@ -225,8 +230,8 @@ function colName(n: number) {
 function SheetGrid({ sheet }: { sheet: Sheet }) {
   const cut = sheet.rows > sheet.cells.length || sheet.cols > (sheet.cells[0]?.length ?? 0);
   return (
-    <div>
-      <div className="max-h-[520px] overflow-auto border">
+    <div className="op-sheet-grid">
+      <div className="op-sheet-scroll">
         <table className="border-collapse text-[13px]">
           <thead>
             <tr>
@@ -247,7 +252,7 @@ function SheetGrid({ sheet }: { sheet: Sheet }) {
                     className="max-w-[320px] truncate border px-2 py-0.5 whitespace-nowrap"
                     key={c}
                     style={{
-                      background: cell.bg ?? undefined,
+                      background: cell.bg ?? "#fff",
                       color: cell.fg ?? undefined,
                       fontWeight: cell.b ? 600 : undefined,
                       fontStyle: cell.i ? "italic" : undefined,

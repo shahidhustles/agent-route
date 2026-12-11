@@ -1,10 +1,4 @@
-import {
-  CopyIcon,
-  DownloadIcon,
-  EllipsisIcon,
-  ExternalLinkIcon,
-  XIcon,
-} from "lucide-react";
+import { XIcon } from "lucide-react";
 
 export type ArtifactDocumentBarProps = {
   /** The artifact type, shown as a small clay chip. */
@@ -31,18 +25,6 @@ export function ArtifactDocumentBar({
         <span className="rs-docbar-meta">{meta.join(" · ")}</span>
       </span>
       <div className="rs-docbar-actions">
-        <button aria-label="Copy artifact" className="rs-action" type="button">
-          <CopyIcon size={14} strokeWidth={1.6} />
-        </button>
-        <button aria-label="Download artifact" className="rs-action" type="button">
-          <DownloadIcon size={14} strokeWidth={1.6} />
-        </button>
-        <button aria-label="Open in new tab" className="rs-action" type="button">
-          <ExternalLinkIcon size={14} strokeWidth={1.6} />
-        </button>
-        <button aria-label="More actions" className="rs-action" type="button">
-          <EllipsisIcon size={14} strokeWidth={1.6} />
-        </button>
         <button aria-label="Close artifact" className="rs-action" onClick={onClose} type="button">
           <XIcon size={15} strokeWidth={1.6} />
         </button>

@@ -116,8 +116,9 @@ def route_for_run(route, agent, model):
 
 
 class State:
-    def __init__(self, max_usd, online=ONLINE, env_file=ENV_FILE):
+    def __init__(self, max_usd, run_timeout=900, online=ONLINE, env_file=ENV_FILE):
         self.lock = threading.RLock()
+        self.run_timeout = run_timeout
         self.online = pathlib.Path(online)
         self.embedder = Embedder()
         self.mem = Memory.load(online=self.online)
@@ -245,7 +246,7 @@ class State:
             if run.get('cancelled'):
                 raise RuntimeError('Stopped by you.')
             result = run_adhoc(run_dir, run['text'], run['agent'], run['model'], self.proxy,
-                               lambda e: self.emit(run, e), csv=csv)
+                               lambda e: self.emit(run, e), csv=csv, timeout_s=self.run_timeout)
         except Exception as e:  # keep the app alive; the run reports the error
             result = {'status': 'error', 'detail': f'{type(e).__name__}: {e}', 'contract': None, 'wall_s': 0.0,
                       'cost_usd': 0.0, 'input_tokens': 0, 'output_tokens': 0}
@@ -327,7 +328,12 @@ class State:
         return original['mark_effect']
 
     def public_run(self, run):
-        return {k: v for k, v in run.items() if k not in ('cond', 'events')} | {'n_events': len(run['events'])}
+        tools = [e for e in run['events'] if e.get('kind') == 'tool']
+        return {k: v for k, v in run.items() if k not in ('cond', 'events')} | {
+            'n_events': len(run['events']),
+            'tools': len(tools),
+            'last_tool': (tools[-1].get('tool') or None) if tools else None,
+        }
 
     def cancel_run(self, run):
         """Stop this run's container. Its in-flight provider usage still settles in the proxy."""
@@ -675,8 +681,10 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--port', type=int, default=8765)
     parser.add_argument('--max-usd', type=float, default=0.25, help='Command Code spend cap for app use (ledger of its own)')
+    parser.add_argument('--run-timeout', type=int, default=1800,
+                        help='seconds one agent run may take before its container is killed (900 cut off a good map run)')
     args = parser.parse_args(argv)
-    state = State(args.max_usd)
+    state = State(args.max_usd, run_timeout=args.run_timeout)
     server = Server(('127.0.0.1', args.port), make_handler(state))
     print(f'router backend on http://127.0.0.1:{args.port}; ledger USD {state.proxy.spent:.4f} of {args.max_usd}; '
           f'{len(state.mem.records)} memory records', flush=True)

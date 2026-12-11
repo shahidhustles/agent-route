@@ -13,15 +13,16 @@ export function DeckView({ content }: { content: string }) {
   if (!slides.length) return <p className="text-sm text-muted-foreground">The deck has no readable slides.</p>;
   const slide = slides[Math.min(index, slides.length - 1)];
   return (
-    <div className="flex flex-col gap-3 md:flex-row">
-      <ol className="flex gap-2 overflow-x-auto md:max-h-[420px] md:w-44 md:shrink-0 md:flex-col md:overflow-y-auto">
+    <div className="artifact-deck flex flex-col gap-3">
+      <ol className="artifact-deck-thumbs flex gap-2 overflow-x-auto">
         {slides.map((s, i) => (
           <li className="shrink-0" key={s.id}>
             <button
               className={cn(
-                "w-40 rounded-sm border p-2 text-left text-xs md:w-full",
+                "w-32 rounded-sm border p-2 text-left text-xs",
                 i === index ? "border-foreground bg-muted" : "hover:bg-muted/60"
               )}
+              aria-current={i === index ? "true" : undefined}
               onClick={() => setIndex(i)}
               type="button"
             >
@@ -31,11 +32,11 @@ export function DeckView({ content }: { content: string }) {
           </li>
         ))}
       </ol>
-      <div className="flex min-w-0 flex-1 flex-col gap-2">
-        <div className="flex min-h-[260px] flex-col md:aspect-video rounded-sm border bg-card p-6 md:p-10">
-          <h3 className="text-xl font-semibold text-balance md:text-3xl">{slide.title}</h3>
-          {slide.body ? <p className="mt-3 text-sm whitespace-pre-line text-muted-foreground md:text-base">{slide.body}</p> : null}
-          <ul className="mt-4 list-disc space-y-1.5 pl-5 text-sm md:text-lg">
+      <div className="artifact-deck-main flex min-w-0 flex-col gap-2">
+        <div className="artifact-deck-slide flex min-h-[260px] flex-col rounded-sm border bg-card p-6">
+          <h3 className="text-2xl font-semibold text-balance">{slide.title}</h3>
+          {slide.body ? <p className="mt-3 text-sm whitespace-pre-line text-muted-foreground ">{slide.body}</p> : null}
+          <ul className="mt-4 list-disc space-y-1.5 pl-5 text-sm ">
             {slide.bullets.map((b, i) => (
               <li key={i}>{b}</li>
             ))}

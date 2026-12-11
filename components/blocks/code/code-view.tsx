@@ -16,10 +16,10 @@ export function CodeView({ content }: { content: string }) {
       parent: host.current,
       state: EditorState.create({
         doc: content,
-        extensions: [basicSetup, python(), EditorState.readOnly.of(true), EditorView.editable.of(false)],
+        extensions: [basicSetup, python(), EditorView.lineWrapping, EditorState.readOnly.of(true), EditorView.editable.of(false)],
       }),
     });
     return () => view.destroy();
   }, [content]);
-  return <div className="max-h-[560px] overflow-auto rounded-lg border bg-background" ref={host} />;
+  return <div className="artifact-code min-w-0 rounded-sm border bg-background" ref={host} />;
 }

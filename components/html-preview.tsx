@@ -2,8 +2,6 @@
 
 import { DownloadIcon } from "lucide-react";
 
-import { buttonVariants } from "@/components/ui/button";
-
 /**
  * A self-contained HTML artifact in a sandboxed frame. `allow-scripts` without `allow-same-origin` gives the page an
  * opaque origin, so its script cannot read the app's cookies, storage or DOM. The backend also serves it under a CSP
@@ -13,10 +11,10 @@ import { buttonVariants } from "@/components/ui/button";
 export function HtmlPreview({ runId, name, height = "h-[560px]" }: { runId: string; name: string; height?: string }) {
   return (
     <div className="space-y-2">
-      <div className="flex items-center justify-between gap-3">
-        <p className="min-w-0 truncate text-sm text-ash">{name}</p>
-        <a className={buttonVariants({ size: "sm", variant: "outline" })} download href={`/api/runs/${runId}/file/${name}`}>
-          <DownloadIcon aria-hidden className="size-3.5" />
+      <div className="op-toolbar flex items-center justify-between gap-3">
+        <p className="op-meta min-w-0 truncate">{name}</p>
+        <a className="op-download" download href={`/api/runs/${runId}/file/${name}`}>
+          <DownloadIcon aria-hidden size={13} />
           Download {name}
         </a>
       </div>

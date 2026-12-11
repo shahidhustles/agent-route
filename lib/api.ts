@@ -112,6 +112,10 @@ export type Run = {
     after: { p_pass: number; runs_seen: number };
   } | null;
   before: { p_pass: number; runs_seen: number };
+  /** Tool calls so far. A tab whose event stream dropped polls these to keep the card moving. */
+  tools?: number;
+  last_tool?: string | null;
+  n_events?: number;
 };
 
 export type RunEvent =

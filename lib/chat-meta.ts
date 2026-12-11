@@ -39,6 +39,9 @@ export const chatMeta = z.object({
       marked: z.boolean().nullable(),
       marked_implicitly: z.boolean().nullable().optional(),
       status: z.string(),
+      /** Tool calls so far, so a card keeps moving after this tab's event stream drops. */
+      tools: z.number().optional(),
+      last_tool: z.string().nullable().optional(),
       artifact: artifact.nullable(),
       result: z
         .object({
