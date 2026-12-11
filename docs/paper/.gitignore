@@ -1,0 +1,7 @@
+# LaTeX build intermediates and the paper skill's local state stay out of Git.
+main.aux
+main.log
+main.blg
+main.bbl
+main.out
+.ieee-state.json

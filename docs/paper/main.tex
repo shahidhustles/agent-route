@@ -1,0 +1,201 @@
+\documentclass[conference,letterpaper]{IEEEtran}
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{textcomp}
+\usepackage{xcolor}
+
+% One author cell: \authorcell{Name}{Department}{Institution}{City, Country}{email}
+\newcommand{\authorcell}[5]{%
+  \parbox[t]{0.31\textwidth}{\centering
+    {\normalsize #1}\\[1pt]
+    \textit{\footnotesize #2}\\
+    \textit{\footnotesize #3}\\
+    \footnotesize #4\\
+    \footnotesize #5}}
+
+\begin{document}
+
+\title{Agent Route: Routing User Tasks to Agents and Language Models\\from Measured Outcomes}
+
+\author{%
+  \authorcell{Prof. Gopal Deshmukh}{Dept. of Computer Engineering}{VIT Pune}{Pune, India}{gopal.deshmukh@vit.edu}\hfill
+  \authorcell{Anagh Pandilwar}{Dept. of Computer Engineering}{VIT Pune}{Pune, India}{anagh.pandilwar24@vit.edu}\hfill
+  \authorcell{Arrnav Pawar}{Dept. of Computer Engineering}{VIT Pune}{Pune, India}{arrnav.pawar24@vit.edu}\\[6pt]
+  \hspace*{\fill}\authorcell{Aryan Patil}{Dept. of Computer Engineering}{VIT Pune}{Pune, India}{aryan.patil242@vit.edu}\hspace{0.035\textwidth}\authorcell{Mohammed Shahid Patel}{Dept. of Computer Engineering}{VIT Pune}{Pune, India}{mohammedshahid.patel24@vit.edu}\hspace*{\fill}%
+}
+
+\maketitle
+
+\begin{abstract}
+An assistant that answers with real artifacts must decide, for every request, which tool-using agent produces the artifact and which language model powers it. Most deployments freeze both choices in configuration and never revisit them. We present Agent Route, a routing system that assigns each task to one of eight tool-using agents and one of four low-cost language models and learns both assignments from measured outcomes. A 1,000-task benchmark built from ten public datasets runs every task through every pool model; the training label names the first model that passed the task under a cost-and-latency order, and a low-rank-adapted 0.6-billion-parameter router serves single calls from these labels. For agent runs, a memory of 4,904 recorded outcomes drives a similarity-weighted nearest-neighbor vote over the agents and Beta posterior estimates of pass rate, wall time, and cost for each agent-model pair, under four user preferences. On a 200-task family-isolated test split the single-call router keeps pass rate statistically unchanged while cutting median latency by 2.2 seconds, an interval that excludes zero. In leave-one-task-out replay over 80 agent tasks, the cheap preference saves 37 percent of cost for 2.5 points of pass rate, and no learned router beats the strongest single model on pass rate. We report where routing pays, where it does not, and what limits it.
+\end{abstract}
+
+\begin{IEEEkeywords}
+benchmark testing, large language models, machine learning, nearest-neighbor methods, online learning, software agents.
+\end{IEEEkeywords}
+
+\section{Introduction}
+A chat assistant that answers with artifacts rather than plain text makes two routing decisions for every request: which tool-using agent~\cite{yao2023react} should produce the artifact, and which language model should power that agent. Deployments usually freeze both in configuration. Yet the catalogs behind them spread widely. The four low-cost models we study, all reached through one provider, span USD 0.14 to 0.20 per million input tokens and USD 0.28 to 0.60 per million output tokens; on our 1,000-task benchmark their overall pass rates span 0.67 to 0.85 and their median answer times span 4.6 to 24.6 s. The spread is exploitable: on the 800-task portion of the benchmark, 341 tasks separate the pool, and always serving the cheapest passing model would score 0.897 at USD 0.00136 per task against 0.851 at USD 0.00193 for the best single model. Cost-aware selection for text queries has studied this trade for years, through cascades that escalate from a cheap model to a strong one~\cite{chen2023frugalgpt}, \cite{yue2024cascades} and routers trained to pick between the two~\cite{ong2024routellm}.
+
+Two properties of a deployed assistant are missing from that line of work. First, a model's cost and speed depend on the harness around it. The model that answers single calls fastest in our pool loops inside an agent runtime, issues up to 20 internal calls on one task, and ends up the most expensive model per finished agent run, so a router that ignores the agent routes on the wrong numbers. Second, a deployment records outcomes continuously: every finished run is a labeled example of what worked, and most systems discard it. Existing routers train on human preference scores or hand-set acceptance rules, choose between two models, and are never updated by the serving system itself~\cite{ong2024routellm,chen2023frugalgpt}. Tool use is evaluated on function-calling leaderboards~\cite{patil2024gorilla,patil2025bfcl} and open-ended output is graded by language-model judges~\cite{zheng2023judge}, but the learned routing layer between tasks, agents, and models has received far less attention.
+
+Agent Route routes both choices from measured outcomes and improves as outcomes accumulate. Its single-call layer trains a low-rank-adapted 0.6-billion-parameter router on outcome labels collected by running every task in the benchmark on every pool model. Its agent layer runs eight tool-using agents, one per artifact type, each producing a real file that an automatic validator opens and checks. For a new task, a memory of 4,904 recorded runs drives a similarity-weighted vote over the agents and Beta posterior estimates of pass rate, wall time, and cost for the agent-model pairs. This paper makes three contributions: (i) an outcome-labeled 1,000-task benchmark from ten public datasets and a single-call router whose measured win is 2.2 seconds of median latency at statistically unchanged pass rate on a family-isolated 200-task test split; (ii) eight validated artifact-producing agents with an 80-task, 320-run benchmark of agent-model pairs on four models; and (iii) an agent-by-model router over outcome memory with online updates from user verdicts, evaluated out of sample: no learned router beats the strongest single model on pass rate, the cheap preference saves 37 percent of cost, and the fast preference cuts median wall time by 5 to 6 seconds.
+
+The rest of this paper is organized as follows. Section II reviews related work. Section III describes the benchmark, the single-call router, the agents, and the agent-by-model router. Section IV reports the evaluation, and Section V concludes.
+
+\section{Related Work}
+Routing a request to the cheapest model that still solves it descends from mixture-of-experts gating, in which a learned network decides which expert processes each input~\cite{jacobs1991moe}. For large language models, FrugalGPT~\cite{chen2023frugalgpt} cascades a sequence of model APIs behind a scoring function and reports large cost reductions on text tasks. Yue et al.~\cite{yue2024cascades} cascade models that answer with different thought representations and report comparable quality at roughly 40 percent of the cost of always using the stronger model. RouteLLM~\cite{ong2024routellm} learns a router between a weak and a strong model from human preference data and serves many requests with the weak model while keeping most of the strong model's benchmark quality. These systems choose between two models for single-turn text; their labels come from preferences or proxy scores rather than from the outcomes of the deployed system, and none condition the choice on the agent runtime that will execute the task.
+
+Agents that interleave reasoning with tool calls~\cite{yao2023react} are now packaged as configurable runtimes. Their tool use is measured by function-calling leaderboards such as Gorilla~\cite{patil2024gorilla} and the Berkeley Function Calling Leaderboard~\cite{patil2025bfcl}, and their open-ended output is graded by language-model judges, whose biases are themselves measured~\cite{zheng2023judge}. The agents in Agent Route follow the same single-agent pattern, but each produces a file artifact that a validator opens directly, so pass and fail come from the artifact itself rather than from a leaderboard proxy or a judge alone.
+
+What is missing is a router that chooses among more than two candidates, conditions its estimates on the agent that will run the task, and turns the deployment's own recorded outcomes into better later decisions. We build that router and evaluate it the way a skeptic would ask: against the strongest single model, with interval estimates, on tasks the router's estimates never saw.
+
+\section{System Design}
+Agent Route has three layers. A single-call router chooses a model for a plain question. Eight tool-using agents produce file artifacts under automatic validation. An agent-by-model router chooses the agent and the model for a new task from recorded outcomes and appends each finished run to the record. This section describes the benchmark and labels that feed the first layer, the agents that feed the second, and the memory that feeds the third.
+
+\subsection{Benchmark and Outcome Labels}
+The benchmark draws automatically scored tasks from nine public datasets: LiveCodeBench~\cite{jain2024livecodebench} and MBPP+~\cite{austin2021mbpp,liu2023evalplus} for coding, MATH-500~\cite{hendrycks2021math} and GSM8K~\cite{cobbe2021gsm8k} for mathematics, MMLU-Pro~\cite{wang2024mmlupro} for reasoning, IFEval~\cite{zhou2023ifeval} for instruction following, the Berkeley Function Calling Leaderboard~\cite{patil2025bfcl} for tool use, SQuAD v2~\cite{rajpurkar2018squad} with 25 percent unanswerable questions for document question answering, LongBench v2~\cite{bai2024longbench} for long context, and first-turn English WildChat~\cite{zhao2024wildchat} prompts for open-ended requests. A 200-task pilot suite fixed the eight categories, their sources, and their scoring (Table~\ref{tab:categories}); the full suite extends the same categories to 800 tasks. Coding solutions run as unit tests inside a network-less container, mathematics answers match on the boxed value, reasoning and long-context tasks match on the option letter, tool-use traces match on function name and arguments, document answers pass at an F1 of 0.5 or on the span, and open-ended answers pass when an external judge blind to model identity scores them 7 of 10 or higher~\cite{zheng2023judge}. All decoding uses temperature zero with a category-specific output cap of 4k to 16k tokens, and a response cut at the cap counts as a failure.
+
+\begin{table}[!t]
+\caption{Task Categories of the 200-Task Pilot Suite, With Sources and Automatic Scoring}
+\label{tab:categories}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}p{0.14\columnwidth}p{0.26\columnwidth}p{0.36\columnwidth}r@{}}
+\toprule
+Category & Sources & Scoring & Tasks \\
+\midrule
+Coding & LiveCodeBench, MBPP+ & Unit tests in sandbox & 35 \\
+Math & MATH-500, GSM8K & Boxed-answer match & 25 \\
+Reasoning & MMLU-Pro & Option letter & 25 \\
+Instruction & IFEval & Official checkers & 20 \\
+Tool use & BFCL v3 & Name and argument match & 25 \\
+Document QA & SQuAD v2 & F1 at least 0.5 or span & 20 \\
+Long context & LongBench v2 & Option letter & 15 \\
+Open-ended & WildChat & Judge at 7 of 10 & 35 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The pool holds four low-cost models behind one provider API: DeepSeek V4.1 Flash (USD 0.15 and 0.60 per million input and output tokens), GLM-5.3 Flash (0.15 and 0.50), MiMo V2.6 Flash (0.14 and 0.28), and Nemotron 3.5 Super VL (0.20 and 0.50). DeepSeek V4.1 Flash is the pool's strongest generalist and is the reference model throughout; Nemotron 3.5 Super VL is the fastest on single calls. Two further candidates left the pool before the full run, one for costing the most per finished task and one whose host returned payment errors on every call. Every task in the 1,000-task benchmark was answered by all four pool models. On the 800-task full suite the reference model passes 0.851 of tasks at USD 0.00193 per task, 459 of the 800 tasks pass on all four models, and Fig.~\ref{fig:category}(a) shows the per-category detail. LiveCodeBench's newest release covers contests from January to April 2025, which precedes the training cutoffs of these models, so contamination of the coding category is a known risk.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig1-category-pass-emb.pdf}
+\caption{Pass rates of the four pool models. (a) Per-category pass rates on the 800-task single-call benchmark. (b) Pass rate of each agent-model pair over the 320 scored agent runs.}
+\label{fig:category}
+\end{figure*}
+
+Labels for the single-call router come from measured outcomes, not from a teacher policy. Models are ranked by mean cost times median latency on the training split, giving the order Nemotron, GLM, DeepSeek, MiMo; the label for a task is the first model in that order that passed it, and the reference model when nothing passed. The 700 training labels then read Nemotron 527, DeepSeek 109, GLM 61, and MiMo 3, so the rule is mostly ``Nemotron passes'' with the reference model as the default. Output caps shape the labels as well: 80 of Nemotron's 245 failures on the full suite were truncations, against 53 of 148 for the reference model. Splits are family-isolated and source-stratified, so every task from one source family sits entirely in the train, validation, or test split, which hold 700, 100, and 200 tasks.
+
+\subsection{Single-Call Model Router}
+The router is a low-rank adaptation (LoRA)~\cite{hu2022lora} adapter, rank 8 on the attention projections, over the 0.6-billion-parameter Qwen3~\cite{yang2025qwen3}, trained for four epochs on a T4 GPU with a best validation loss of 0.078. At inference it scores each candidate model's identifier as a sequence and takes a softmax over the four sequence log-probabilities, which yields both the pick and a confidence. Serving uses a rule fitted on validation only: serve the top candidate, and fall back to the reference model below a confidence threshold, where the threshold is the lowest-latency setting whose validation pass rate stays within 0.02 of always serving the reference. On the test split the fitted threshold of 0.76 sends 48 percent of tasks to Nemotron and the rest to the reference; GLM and MiMo never clear it. The router runs on a GPU endpoint behind the application; warm routing adds 250 to 560 ms, and deployed scores matched training-time scores within 0.007 of probability on 12 live probes. The application's chat mode serves the router's top candidate directly, without the threshold; we report that mode separately because it trades differently.
+
+\subsection{Agents and Artifact Validation}
+The eight agents are custom agents in the OpenCode runtime~\cite{opencode2026}: each is a prompt, a tool-permission list, exactly one allowed skill, and an output contract. One harness runs all of them headless, as a fresh network-less container per run, which keeps the comparison about the choices under test rather than about the harness. The agents produce a Python solution, a spreadsheet workbook, a data-analysis workbook with a native chart, a Word document, a slide deck, an HTML diagram with inline SVG, a GeoJSON map with an HTML page, and a three.js scene with the library inlined. The document agents load a vendor-published skill set for office and frontend artifacts, pinned to one commit and fetched at build time.
+
+Validation is automatic and opens the real files: slide and word limits, placeholder text, formula errors and uncalculated cells, the presence of a native chart, inline SVG, inlined three.js, and no network references in the HTML. The open-ended agents, which write Word documents, slides, and maps, additionally require the external judge to score at least 7 of 10. The agent-model benchmark runs 10 tasks per agent, 80 in all, on every pool model: 320 paid runs for USD 1.79 at list price, every one scored. Pool-wide, the reference model passes 0.81 of runs (Wilson 95 percent interval 0.71 to 0.88), GLM 0.75, MiMo 0.72, and Nemotron 0.65; Fig.~\ref{fig:category}(b) shows the per-pair detail.
+
+\subsection{Agent and Model Selection from Outcome Memory}
+Every scored run appends one record to an outcome memory: task identifier, embedding of the task text, agent, model, whether the run passed, wall time, token counts, and cost. The memory used here holds 4,904 records over 1,250 tasks, including all 320 paid agent runs; task texts are embedded with bge-small-en-v1.5~\cite{xiao2023cpack}.
+
+Agent choice is a similarity-weighted vote among the five nearest labeled tasks. For query embedding $q$, with $s_i$ the cosine similarity to memory task $i$ and $A_i$ the set of acceptable agents for task $i$, the vote share of agent $a$ is
+\begin{equation}
+\mu_a(q)=\frac{\sum_{i\in N_5(q)} s_i\,\mathbf{1}[a\in A_i]/|A_i|}{\sum_{i\in N_5(q)} s_i},
+\label{eq:vote}
+\end{equation}
+where an overlap task that several agents could complete splits its weight evenly across them. In leave-one-task-out replay on the 80 benchmark tasks this vote picks an acceptable agent for 0.938 of tasks, and its errors concentrate in confusions among the Word-document, slides, and diagram agents, which share a topical vocabulary. A fine-tuned Qwen3-0.6B classifier reached 0.98 on a separate split but needs a GPU to serve, so the CPU backend ships the vote.
+
+Model choice estimates, for the chosen agent, each model's pass probability as a Beta posterior. Let $r$ be the agent-model pair's own smoothed pass rate, $y_j\in\{0,1\}$ the outcomes of the pair's $k{=}10$ nearest past tasks within the agent, and $w_j$ their similarities; with prior strength $s{=}2$,
+\begin{equation}
+\alpha_m = s\,r + \textstyle\sum_j w_j y_j,\qquad
+\beta_m = s\,(1-r) + \textstyle\sum_j w_j (1-y_j),
+\label{eq:beta}
+\end{equation}
+and the estimate is the posterior mean $\alpha_m/(\alpha_m+\beta_m)$. Wall time and cost are neighbor means shrunk toward the pair's own mean with the same strength, and a pair with no recorded runs borrows pooled and single-call rates. During data collection, Thompson sampling~\cite{thompson1933sampling} draws the pass probability from the posterior instead of taking the mean.
+
+Four preferences turn the estimates into a pick. \emph{Accurate} takes the highest pass estimate, with ties to the reference model. \emph{Balanced} and \emph{cheap} take the cheapest model whose pass estimate stays within a tolerance of the reference model's, and \emph{fast} takes the fastest of those:
+\begin{equation}
+m^{*}=\arg\min_{m\in E(\delta)} c_m,\qquad
+E(\delta)=\{m : p_m \ge p_{\mathrm{ref}} - \delta\},
+\label{eq:tol}
+\end{equation}
+where $c_m$ is estimated cost per run, $p_m$ the pass estimate from \eqref{eq:beta}, and $p_{\mathrm{ref}}$ the reference model's; \emph{fast} replaces $c_m$ with estimated wall time. The tolerances are fitted by leave-one-task-out over the 80 recorded tasks (0.1 for balanced, 0.3 for cheap, 0.1 for fast), and a model with fewer than three recorded runs on the agent never replaces the reference, so thin evidence cannot displace it.
+
+\subsection{Online Updates and Deployment}
+Every finished application run appends to the memory with no verdict. A thumbs verdict marks the record, and a rerun that changes the agent or the model marks the earlier record as superseded, so later routes count the correction even if the user never clicked. One live thumbs-down on a data-analysis run moved GLM's estimated pass on that agent from 0.98 to 0.85 once it had 11 counted runs, which is the mechanism working as intended. The Relay application deploys the stack: a Next.js chat interface on assistant-ui, Google sign-in through Clerk, per-user history in Supabase behind row-level security, streamed agent steps, a preview panel for each artifact type, and a backend spend cap. The application is the vehicle for the routing layers, not their contribution.
+
+\section{Results and Discussion}
+\subsection{Setup}
+All numbers come from recorded runs replayed offline, each traceable to a run identifier in the project's results file. Pass rates are the fraction of passed tasks. Costs are list-price USD counted by a proxy ledger that counts cached input at 0.25 of the input price, an assumption we state because no published cached price exists for these models. Uncertainty is reported as 95 percent intervals: paired bootstrap over tasks with 2,000 resamples for router comparisons, Wilson intervals for the 10-run agent-model cells, and percentile bands over 20 seeds for the online streams. The held-out evidence for the single-call router is the replay on the 200-task family-isolated test split; a live routed run on fresh families is named as future work. The agent-by-model router is scored by leave-one-task-out: each of the 80 tasks is picked from a memory that excludes its own outcome, with the tolerance refitted inside each fold.
+
+\subsection{Single-Call Router}
+Fig.~\ref{fig:headroom}(a) compares strategies on the test split. Always serving the reference model passes 0.855 at a 9.9 s median latency and USD 0.00205 per call. The threshold-gated router passes 0.840 at 7.7 s and USD 0.00212: 1.5 points of pass rate (paired interval $[-4.5, +1.0]$ points) bought back by 2.2 s of median latency, the one interval that excludes zero on the favorable side, with cost unchanged within noise. The gated rule is also the better-calibrated one: the top pick's expected calibration error is 0.081 against 0.259 for the zero-shot base model, which falls back to the reference on every task. An embedding k-nearest-neighbor (kNN) router at its own threshold loses 4.5 points of pass (interval $[-7.5, -2.0]$), and at the gated router's matched 48 percent Nemotron share the learned router passes 0.840 against 0.806 for random assignment and 0.810 for kNN. The oracle that serves the cheapest passing model reaches 0.895 at a 5.3 s median, so about four points of headroom remain on the table; with 459 of 800 full-suite tasks passing on all four models, the pool itself caps what any single-call router can win. The shipped chat mode serves the top candidate without the threshold and passes 0.755 at a 4.1 s median; we report it because it is what the application serves. Where the gate sends traffic matters: it keeps LiveCodeBench problems, long-context tasks, and most instruction-following and open-ended tasks on the reference model and moves mathematics, MBPP+ problems, document question answering, and most reasoning and tool-use tasks to Nemotron, and the pass-rate loss concentrates in two spots, 0.80 against 0.92 on the reasoning category ($n{=}25$) and 0.95 against 1.00 on one mathematics family ($n{=}22$).
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig2-routing-headroom-emb.pdf}
+\caption{Pass rate per strategy with mean cost per run annotated under each bar, on (a) the 200-task single-call test split and (b) the 80-task agent replay under the accurate preference.}
+\label{fig:headroom}
+\end{figure*}
+
+\subsection{Agent and Model Routing}
+Fig.~\ref{fig:category}(b) shows the pass rate of each agent-model pair over the 320 runs. Two rows cap the exercise: the Word-document and slides agents pass at 0.3 to 0.5 for every model, so no model choice rescues them, and the reference model holds or ties the best rate on seven of the eight agents. Table~\ref{tab:replay} reports the leave-one-task-out replay. Under \emph{accurate}, the router's picks pass 66 of 80 against the reference model's 65, an interval that comfortably contains zero, at 20 percent lower cost. Under \emph{cheap} the picks pass 63 at USD 0.00309 per run, saving 37 percent of cost, an interval that excludes zero, for 2.5 points of pass rate (interval $[-10.0, +5.0]$). Under \emph{balanced} the saving is 32 percent for 5.0 points. Under \emph{fast} the picks cut median wall time by 6.0 s (interval $[-10.1, -3.6]$) for 7.5 points of pass and about USD 0.001 more per run. The oracle passes 73 of 80 at lower cost than the reference model, so ten points of headroom exist; the routers do not find it on 80 tasks. No learned router beats always serving the reference on pass rate. The wins are cost and latency.
+
+\begin{table*}[!t]
+\caption{Leave-One-Task-Out Replay of the Agent-by-Model Router on 80 Tasks. Differences Are Against Always Serving the Reference Model, With Paired 95 Percent Bootstrap Intervals Over Tasks}
+\label{tab:replay}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrcrc@{}}
+\toprule
+Strategy & Pass /80 & Pass diff.\ (points) & Cost ($\times10^{-3}$ USD) & Cost diff.\ ($\times10^{-3}$ USD) & Median wall (s) & Wall diff.\ (s) \\
+\midrule
+Always reference & 65 & --- & 4.95 & --- & 28 & --- \\
+Accurate & 66 & $+1.2\;[-3.8, +7.5]$ & 3.94 & $-1.01\;[-1.94, -0.27]$ & 28 & $+0.0\;[+0.0, +0.0]$ \\
+Balanced & 61 & $-5.0\;[-12.5, +2.5]$ & 3.35 & $-1.60\;[-2.52, -0.84]$ & 27 & $-1.5\;[-6.2, +1.5]$ \\
+Cheap & 63 & $-2.5\;[-10.0, +5.0]$ & 3.09 & $-1.86\;[-2.80, -1.12]$ & 29 & $+0.8\;[-4.9, +5.5]$ \\
+Fast & 59 & $-7.5\;[-15.0, +0.0]$ & 5.99 & $+1.04\;[-0.13, +2.42]$ & 22 & $-6.0\;[-10.1, -3.6]$ \\
+Oracle & 73 & $+10.0\;[+3.7, +17.5]$ & 3.47 & $-1.48\;[-2.35, -0.89]$ & 24 & $-4.4\;[-8.0, +1.3]$ \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+Three further readings matter. First, a per-agent table picked on the same 80 tasks scored 67 in sample; out of sample, with the scored task excluded, the same rule lands at 61 to 63, so the in-sample gain was a selection effect and part of the cost saving survives it. Second, kNN estimates add nothing over the per-agent table here: with nine to ten neighbors per agent the nearest-neighbor estimate collapses to the agent's own pass rate, and the balanced and cheap picks coincide. Third, the single-call router does not transfer to agent runs. Asked to pick one model per chat, it treats Nemotron as the cheap, fast option, but in agent runs Nemotron loops, up to 20 calls and 123k fresh tokens on one data-analysis task, and costs the most per run, so its balanced and fast picks cost more and pass less than always serving the reference. Fig.~\ref{fig:costlat}(b) shows the flip: each model's cost-and-latency position in the single-call context and in the agent-run context, with Nemotron moving from the cheap, fast corner of the single-call plane to the expensive corner of the agent plane. Fig.~\ref{fig:costlat}(a) sweeps the pass tolerance for the three cost-aware preferences; the deployed tolerances, starred, sit where the cost saving is realized before pass falls away, and the wide fitted values mean cost decides among models with close pass estimates.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig3-cost-latency-emb.pdf}
+\caption{Cost and latency positions of the pool. (a) Tolerance sweep on the 80 agent tasks: pass rate against mean cost per run for each preference, with the deployed tolerance starred. (b) Each model's mean cost and median wall time in the single-call and agent-run contexts.}
+\label{fig:costlat}
+\end{figure*}
+
+\subsection{Online Learning}
+Fig.~\ref{fig:regret} measures the memory under streaming, under the accurate preference, as cumulative regret against the oracle, with the mean over 20 seeds and 2.5 to 97.5 percentile bands. In a collection stream from empty memory, where the router sees only the outcome of the model it chose, greedy kNN collects more regret than the best single model, 0.022 per task more on the six-model stream (interval 0.004 to 0.044), and Thompson sampling pays for its exploration: over the 137-task stream it collects 15.5 passes of regret against 10.6 for greedy and finishes the evaluation phase at 0.80 pass against 0.83. Starting the evaluation with the full training memory in place is the only setting where the memory helps; it beats the best single model on the balanced and fast preferences by 0.035 regret per task (interval $[-0.090, +0.002]$) and ties it on accurate. The two-model stream shows the same ordering with tighter bands.
+
+The agent router's own stream behaves alike: the 80 tasks arrive in random order from empty memory, the first 60 collected under Thompson sampling and the last 20 served greedily. Later tasks do better than early ones under every preference: lost passes per task fall from 0.158 to 0.200 over the first 20 collection tasks to 0.130 to 0.183 over the last 20, and cost per run falls 15 percent under balanced and 11 percent under cheap. Every slope interval includes zero, so the honest reading is that the stream learns a little, not reliably. Collection also costs passes: over the first 60 tasks the exploring router loses 8 to 11 passes against the oracle where the best single model loses 5.7, though it spends less in excess cost (USD 0.054 to 0.059 against 0.083) and, under fast, far less wall time (137 s against 764 s). The tolerances for this replay were fitted on all 80 tasks, so the curve is slightly optimistic.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig4-regret-emb.pdf}
+\caption{Cumulative regret under the accurate preference against the oracle, mean over 20 seeds with 2.5 to 97.5 percentile bands, for (a) the six-model pool on a 137-task collection stream and (b) the two-model pool on a 350-task stream; evaluation follows collection in both panels.}
+\label{fig:regret}
+\end{figure*}
+
+\subsection{Limitations}
+Four limits bound these results. First, every agent-model cell holds 10 tasks with one run each at temperature zero, so the per-cell pass rates carry Wilson intervals that overlap heavily, and the preference picks in Table~\ref{tab:replay} are leads to test, not findings. Second, the Word-document and slides agents pass at 0.3 to 0.5 for every model, which caps what any router can win on those artifact types and points at prompt and skill work rather than model choice. Third, the held-out evidence for the single-call router is an offline replay on the family-isolated test split; a live routed run on fresh task families remains future work, and the agent-vote tasks come from templates written for this project, which makes the 0.938 an in-distribution figure. Fourth, cost is a ledger at list prices with an assumed cached-token rate, and the pool's price gap is narrow, at most 26 to 38 percent by moving every task off the reference model, so the reference here is a strong model at a low price rather than a frontier model, and the gains should not be extrapolated to pools with wider spreads.
+
+\section{Conclusion}
+Agent Route routes a user task to one of eight tool-using agents and one of four low-cost models, and it grounds both choices in measured outcomes: a 1,000-task benchmark whose labels name the first passing model under a cost-and-latency order, and a 4,904-record outcome memory that estimates pass, wall time, and cost for each agent-model pair. The single-call router's measured win is latency, 2.2 s of median latency saved on the 200-task test split with pass rate statistically unchanged. The agent-by-model router wins cost and time, not pass rate: under cheap it saves 37 percent of cost for 2.5 points of pass, under fast it cuts median wall time by 5 to 6 s, and under no preference does it beat the strongest single model on pass rate. The online stream improves under every preference, but no slope interval excludes zero.
+
+The system learns from what the deployment already records, and the honest accounting is that this buys small, real cost and latency gains while headroom remains: oracle picks hold ten points of pass over the routers on both surfaces. The next steps follow the limits. Widen the agent-model cells past single runs, fix the document and slides agents whose 0.3 to 0.5 pass rates cap what routing can win, and run the live held-out evaluation on fresh task families that the memory has never seen.
+
+\IEEEtriggeratref{7}
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}
