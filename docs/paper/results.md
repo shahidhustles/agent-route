@@ -19,6 +19,7 @@ Excluded: Step 3.5 Flash (provider returns model_not_found), Laguna S 2.1 (free 
 
 ## Method decisions
 
+- 2026-12-11: the live held-out single-call run is scoped out of the paper. The held-out evidence for the single-call router is the offline replay on the family-isolated 200-task test split (`artifacts/outcome-router-4m-v1/evaluation.json`); a live routed run on fresh task families is named as future work. All four pool slugs answered one live call through the backend the same day, so reachability was not the blocker.
 - Hy3 and Ornith are dropped from the `full-v1` run and the multi-model router (2026-10-31). Hy3 was the priciest to finish (about USD 1.87). Ornith's upstream host returned HTTP 402 with a zero balance on every call. Their pilot results stay in this file.
 - Router labels come from measured outcomes: each pool model answers every task. The phase 1 two-model router labels a task with Nemotron when Nemotron passed, else DeepSeek. These replace the earlier policy-generated labels, whose confidence was a formula (`0.55 + margin`) and stayed in 0.6-0.7.
 - Router confidence is the softmax over each candidate slug's sequence log-probability under the router. The deployed router serves it raw; the two-model router section says why.

@@ -62,6 +62,6 @@ Agent choice is evaluated on the gold agent labels of the 200 `agents-v1` tasks,
 
 ## Phase 6: Paper
 
-- [ ] Figures: per-category pass rates, routing headroom, cost-latency curves, regret curves. Not found on this machine or in any branch; every number they need is recorded in `docs/paper/results.md`, `benchmarking/results/` and `artifacts/` (regret CSVs, `router/loto.json`, `router/session.json`), so they can be regenerated offline.
+- [x] Figures: per-category pass rates, routing headroom, cost-latency curves, regret curves. Generated offline by `scripts/make-figures.py` into `docs/paper/figures/` (PNG and PDF) from the recorded runs: the pool summaries, `outcome-router-4m-v1/evaluation.json`, `router/params.json`, `router/loto.json` and the phase 3 regret CSVs.
 - [ ] Draft from `docs/paper/results.md`. Not in the repo, its history, its worktrees, or this machine's threads.
-- [ ] Held-out single-call router test. The 16-task held-out agent-vote check is recorded in `docs/paper/results.md`; a held-out run for the single-call router needs Command Code credits (the provider balance was empty on 2026-11-23) or the author's recorded numbers.
+- [x] Held-out single-call router test: scoped out by decision on 2026-12-11. The paper cites the offline replay on the family-isolated 200-task test split as the held-out evidence and names a live routed run on fresh families as future work. All four pool slugs answered one live call through the backend on 2026-12-11, so the live path works and the decision was scope, not reachability.

@@ -1,6 +1,6 @@
 # Project status
 
-Last updated 2026-12-02. One line per claim, each traceable to a file or a disabled feature.
+Last updated 2026-12-11. One line per claim, each traceable to a file or a disabled feature.
 
 ## What works today
 
@@ -21,8 +21,7 @@ Last updated 2026-12-02. One line per claim, each traceable to a file or a disab
 
 ## Not started
 
-- Paper figures and IEEE draft. Searched for everywhere reachable on 2026-11-23: not in the repo or its full history (all branches, checkpoint refs, worktrees), not in `artifacts/`, `benchmarking/results/`, any folder on this machine, or any of this environment's 344 threads. If they live on another machine or an online editor, drop the files or numbers here and they will be wired into `docs/paper/`.
-- Held-out test for the single-call router. Needs Command Code credits for live calls, or the author's recorded numbers. (The 16-task held-out agent-vote check is done and recorded.)
+- IEEE draft. Searched for everywhere reachable on 2026-11-23: not in the repo or its full history (all branches, checkpoint refs, worktrees), not in `artifacts/`, `benchmarking/results/`, any folder on this machine, or any of this environment's 344 threads. If it lives on another machine or an online editor, drop the files or numbers here and they will be wired into `docs/paper/`. The paper figures exist now: `docs/paper/figures/`, regenerated offline by `scripts/make-figures.py`.
 - The fallback demo video.
 
 ## Deliberately excluded from Git
@@ -32,6 +31,7 @@ Last updated 2026-12-02. One line per claim, each traceable to a file or a disab
 ## Known weak spots
 
 - Docx, slides and 3D scene pass 0.3 to 0.5 for every model, so those agents cap what routing can win.
+- The single-call router has no live held-out run: scoped out on 2026-12-11, so the paper's held-out evidence is the offline replay on the 200-task family-isolated test split, with the live run named as future work.
 - Agent x model numbers are 10 runs per cell, one run each.
 - Cached input is counted at 0.25x as an assumption; the proxy ledger is authoritative for cost.
 - `routing/test_server.py` and the IFEval scorers need Python packages that no requirements file pins.

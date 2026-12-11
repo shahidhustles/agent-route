@@ -45,7 +45,7 @@ Nothing beats always-DeepSeek on pass rate once the pick never saw the scored ta
 
 **Single-call router:** test n=200, 0.840 pass at 7.7 s median against always-DeepSeek's 0.855 at 9.9 s, with a paired interval of [-0.045, +0.010] on pass. Confidence is the raw probability of the pick, ECE 0.081. The old 82.875% figure in [evaluation.md](evaluation.md) measured agreement with a synthetic teacher and is not comparable.
 
-Two phase-6 items are still missing in the repo: the paper figures with the draft, and the held-out single-call test. Both were searched for across the full git history, the worktrees, `artifacts/`, `benchmarking/results/`, this machine's files, and this environment's threads on 2026-11-23 and were not found; if they live somewhere else, drop them into [docs/paper/](docs/paper) and the plan ticks will point at files. Every number the paper cites comes from [docs/paper/results.md](docs/paper/results.md), and the figures can be regenerated offline from the recorded runs.
+The paper figures are in [docs/paper/figures/](docs/paper/figures); `scripts/make-figures.py` regenerates them offline from the recorded runs. One phase-6 item is still missing: the draft, searched for across the full git history, the worktrees, this machine's files, and this environment's threads on 2026-11-23 and not found; if it lives somewhere else, drop it into [docs/paper/](docs/paper). The live held-out single-call run was scoped out on 2026-12-11, so the paper cites the offline replay on the family-isolated 200-task test split as the held-out evidence and names the live run future work. Every number the paper cites comes from [docs/paper/results.md](docs/paper/results.md).
 
 ## Relay app
 
@@ -101,7 +101,7 @@ Prerequisites:
 - **Docker image.** `agents/sandbox/build.sh` builds `agent-route-opencode` (3.2 GB, includes LibreOffice, Node, pandoc, graphviz and the fonts the skills need).
 - **Agent skills.** `agents/sandbox/fetch_skills.sh` fetches Anthropic's `pptx`, `docx`, `xlsx`, `pdf` and `frontend-design` skills at a pinned commit into `agents/opencode/skills-files`. They are proprietary, so the repo never stores them. Without this step the file agents have no skills to load.
 - **Memory and checkpoints.** Both are gitignored. `routing/memory.py build` rebuilds memory from `benchmarking/results/`, and `training/install_artifact.py` installs the accepted checkpoint from its SHA-256. A clone without either can serve the UI but cannot route.
-- **Python environment.** Only the training stack is pinned (`training/requirements.txt`). The backend also uses `sentence-transformers`, `modal`, `numpy`, `langdetect`, `absl-py`, `nltk`, `immutabledict` and `python-docx`; that set is not pinned in the repo.
+- **Python environment.** Only the training stack is pinned (`training/requirements.txt`). The backend also uses `sentence-transformers`, `modal`, `numpy`, `langdetect`, `absl-py`, `nltk`, `immutabledict`, `python-docx` and `matplotlib` (paper figures); that set is not pinned in the repo.
 - **Command Code credits.** Every agent run and Just-answer call is a paid provider call. When the plan's balance runs out the backend records the failed run honestly (`insufficient credits`, as on 2026-11-23) and needs a top-up before artifacts come back.
 - **Modal.** `scripts/setup-modal-router.sh` walks through deploying the Qwen router and writing `.env.modal`.
 
@@ -119,10 +119,10 @@ supabase/tests/run.sh # migrations and row-level security on a throwaway Postgre
 
 ## Router service
 
-The single-call router also runs locally, without Modal:
+The single-call router also runs locally, without Modal. It needs a merged checkpoint, and the repo stores adapters only, so point `--model` at a `merged/` directory exported from Colab:
 
 ```bash
-.venv/bin/python training/serve.py --model artifacts/qwen3-router/merged
+.venv/bin/python training/serve.py --model <merged-checkpoint-dir>
 ```
 
 It binds `127.0.0.1:8787` and exposes `POST /route` and `GET /health`. `registry.example.json` shows how to attach profiles to OpenAI-compatible endpoints.
